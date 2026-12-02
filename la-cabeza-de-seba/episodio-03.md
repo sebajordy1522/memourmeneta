@@ -10,7 +10,7 @@
 
 **Buzzy:**
 ```
-Dining table in the afternoon, a math notebook open. SEBA is upside down on the chair, legs up the backrest, pencil in his mouth. MOM stares at him with her hand on her forehead.
+Dining table in the afternoon, a math notebook open. SEBA is upside down on the chair, legs up the backrest, pencil in his mouth. MOM stares at him with her hand on her forehead. BONITA sleeps under the table on SEBA's feet.
 ```
 - BÁRBARA: "Llevamos una hora… ¡y vas en el ejercicio uno!"
 - Texto en pantalla: **"Las tareas en casa terminan en llanto (otra vez)"**
@@ -47,7 +47,7 @@ Rewind effect. TV off, quiet table. MOM folds the worksheet so only one row of e
 
 **Buzzy (4b):**
 ```
-Timer rings. SEBA goes to the backyard and kicks a soccer ball against the wall five times while MOM counts and cheers. Then he runs back to the table, smiling, and starts the next row.
+Timer rings. SEBA goes to the backyard and kicks a soccer ball against the wall five times while BONITA happily chases the rebounds and MOM counts and cheers. Then SEBA and BONITA run back to the table; SEBA smiles and starts the next row while BONITA lies down at his feet.
 ```
 - BÁRBARA: "¡Primera fila lista! Cinco patadas y volvemos."
 - SEBA (relatando): "¡Y Seba vuelve a la cancha con todo!"
@@ -62,7 +62,7 @@ Timer rings. SEBA goes to the backyard and kicks a soccer ball against the wall 
 
 **Buzzy:**
 ```
-SEBA closes the notebook proudly, finished worksheet with a big star sticker. AYI sits next to him and gives him a high five. MOM smiles, relieved.
+SEBA closes the notebook proudly, finished worksheet with a big star sticker. AYI sits next to him and gives him a high five. BONITA rests her chin on the finished notebook. MOM smiles, relieved.
 ```
 - AYI: "Oye… ¿me enseñas lo de las pausas? A mí también me sirve."
 - NARRADOR: "No necesita más presión. Necesita un plan que funcione con su cerebro."

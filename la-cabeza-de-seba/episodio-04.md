@@ -19,7 +19,7 @@ Living room. SEBA plays a cartoon soccer video game on a tablet, intense and hap
 
 **Buzzy:**
 ```
-SEBA throws himself on the floor screaming and kicking. DAD holds the tablet up high, angry. AYI covers her ears from the stairs. MOM looks at DAD with a worried face.
+SEBA throws himself on the floor screaming and kicking. DAD holds the tablet up high, angry. AYI covers her ears from the stairs. BONITA hides under the sofa, only her worried eyes visible. MOM looks at DAD with a worried face.
 ```
 - SEBA (gritando): "¡NOOO! ¡Me faltaba un gol! ¡Eres injusto!"
 - ALEJANDRO: "¡Por gritar, mañana no hay tablet!"
@@ -48,10 +48,11 @@ Rewind effect. Before playing, DAD and SEBA make a deal at the table. DAD sets a
 
 **Buzzy (4b):**
 ```
-Timer rings. SEBA hands the tablet to DAD, frowning a bit. DAD kneels, puts a hand on his shoulder, then both go outside with a real soccer ball, smiling.
+Timer rings. SEBA hands the tablet to DAD, frowning a bit. DAD kneels, puts a hand on his shoulder. BONITA comes over with a soccer ball in her mouth and drops it at SEBA's feet. Then all three go outside, smiling.
 ```
 - SEBA (algo molesto): "Igual quería jugar más…"
 - ALEJANDRO: "Lo sé, es difícil dejarlo. ¿Vamos a patear la pelota afuera?"
+- (Bonita deja la pelota a los pies de Seba.) SEBA (sonriendo): "Bonita ya eligió por mí."
 - Texto en pantalla (una línea por tip):
   1. Acuerden el tiempo ANTES de jugar
   2. Reloj visible al lado de la pantalla
@@ -64,7 +65,7 @@ Timer rings. SEBA hands the tablet to DAD, frowning a bit. DAD kneels, puts a ha
 
 **Buzzy:**
 ```
-Backyard at sunset. DAD and SEBA kick the ball, SEBA scores between two shoes used as goalposts and celebrates. AYI films them with her phone, laughing.
+Backyard at sunset. DAD and SEBA kick the ball, BONITA runs between them chasing it. SEBA scores between two shoes used as goalposts and celebrates while BONITA jumps around him. AYI films them with her phone, laughing.
 ```
 - SEBA (relatando): "¡Y el partido de verdad… lo gana Seba!"
 - NARRADOR: "No es un niño mimado. Es un cerebro que necesita aviso para cambiar de juego."

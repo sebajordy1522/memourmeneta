@@ -10,7 +10,7 @@
 
 **Buzzy:**
 ```
-Living room, evening. SEBA sits very close to the TV watching a cartoon soccer match (fictional teams, no logos), eyes wide, totally absorbed, holding his toy microphone. Glow of the TV on his face.
+Living room, evening. SEBA sits very close to the TV watching a cartoon soccer match (fictional teams, no logos), eyes wide, totally absorbed, holding his toy microphone. BONITA lies next to him, also staring at the TV with the same focused face. Glow of the TV on both faces.
 ```
 - SEBA (relatando en voz baja): "Contraataque… va solo… ¡va solo!"
 - Texto en pantalla: **"Para el fútbol sí se concentra… ¿y para mí no?"**
@@ -30,7 +30,7 @@ DAD stands in the kitchen doorway holding plates, calling toward the living room
 
 **Buzzy:**
 ```
-Transition into a cartoon stadium inside SEBA's head. One giant spotlight lights only the soccer field; everything else is dark. SEBA is the commentator in his booth, totally focused. Outside the stadium, behind a thick glass wall, DAD's voice appears as tiny muffled speech bubbles that bounce off the glass.
+Transition into a cartoon stadium inside SEBA's head. One giant spotlight lights only the soccer field; everything else is dark. SEBA is the commentator in his booth, totally focused; BONITA sits beside him with tiny dog headphones, eyes locked on the ball too. Outside the stadium, behind a thick glass wall, DAD's voice appears as tiny muffled speech bubbles that bounce off the glass.
 ```
 - SEBA (relatando): "¡Todo el estadio mirando la jugada! ¿Alguien dijo algo? ¡No se escucha nada!"
 - NARRADOR: "El cerebro con TDAH no siempre tiene *poca* atención. A veces tiene *demasiada* en una sola cosa. Se llama hiperfoco. Cuando algo le apasiona, todo lo demás queda detrás de un vidrio. No te está ignorando: de verdad no te escuchó."
@@ -63,9 +63,10 @@ The cartoon match on TV shows "HALF TIME". SEBA jumps up and sets the table: pla
 
 **Buzzy:**
 ```
-Family dinner table, warm light. All four eat together. SEBA tells a story with his hands, everyone laughs.
+Family dinner table, warm light. All four eat together. SEBA tells a story with his hands, everyone laughs. BONITA sits under the table looking up hopefully, waiting for crumbs.
 ```
 - SEBA: "¡Y el mejor jugador del partido… es el que puso la mesa!"
+- (Bonita ladra una vez desde abajo de la mesa; todos se ríen.)
 - NARRADOR: "Su pasión no es el problema. Es la puerta para llegar a él."
 - Texto final: **"La Cabeza de Seba — Lo que sucede en la cabeza de Seba"**
 

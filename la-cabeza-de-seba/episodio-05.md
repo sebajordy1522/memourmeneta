@@ -30,7 +30,7 @@ Flashback a few minutes earlier: SEBA runs through the aisles, touches everythin
 
 **Buzzy:**
 ```
-Transition into the cartoon stadium inside SEBA's head. Every stadium light is on at maximum, five loudspeakers blast different sounds at once, colorful flashing signs everywhere, the crowd shouts. SEBA the commentator covers his ears in his booth, overwhelmed. A volume meter on the scoreboard goes into the red zone.
+Transition into the cartoon stadium inside SEBA's head. Every stadium light is on at maximum, five loudspeakers blast different sounds at once, colorful flashing signs everywhere, the crowd shouts. SEBA the commentator covers his ears in his booth, overwhelmed; BONITA beside him flattens her ears and covers her face with her paws. A volume meter on the scoreboard goes into the red zone.
 ```
 - SEBA (relatando, desbordado): "¡Todas las luces! ¡Todos los ruidos! ¡No se puede relatar así!"
 - NARRADOR: "Muchos niños con TDAH sienten el ruido, las luces y la gente con el volumen al máximo. Si además está cansado o con hambre, su cerebro se desborda. No es un capricho: es un estadio con todas las luces encendidas al mismo tiempo."
@@ -40,7 +40,7 @@ Transition into the cartoon stadium inside SEBA's head. Every stadium light is o
 
 **Buzzy (4a):**
 ```
-Rewind effect. At home before leaving, MOM kneels in front of SEBA and gives him a small picture list with five drawings: bread, milk, apples, rice, cheese. SEBA wears a captain armband. They have a snack in the car.
+Rewind effect. At home before leaving, MOM kneels in front of SEBA and gives him a small picture list with five drawings: bread, milk, apples, rice, cheese. SEBA wears a captain armband. BONITA sits next to them watching. They have a snack in the car.
 ```
 - NARRADOR: "Repitamos la jugada."
 - BÁRBARA: "Vamos un ratito al súper. Tú eres el capitán: tu misión es encontrar estas cinco cosas. ¿Qué podemos hacer si te sientes con mucho ruido?"
@@ -48,7 +48,7 @@ Rewind effect. At home before leaving, MOM kneels in front of SEBA and gives him
 
 **Buzzy (4b):**
 ```
-Supermarket, calmer framing. SEBA proudly finds the milk and checks it off his list. Later, he squeezes MOM's hand; they step to a quiet corner near the exit and breathe together, inflating imaginary balloons with their cheeks. AYI pushes the cart, smiling.
+Supermarket, calmer framing. SEBA proudly finds the milk and checks it off his list. Later, he squeezes MOM's hand; they step to a quiet corner near the exit and breathe together, inflating imaginary balloons with their cheeks. AYI pushes the cart, smiling. Quick cut inside SEBA's head: the stadium lights dim one by one and BONITA in the booth calmly rests her head on SEBA's lap.
 ```
 - SEBA (relatando): "¡Capitán Seba encuentra la leche! ¡Faltan dos!"
 - BÁRBARA (en el rincón): "Inflemos el balón… despacio…"
@@ -63,10 +63,11 @@ Supermarket, calmer framing. SEBA proudly finds the milk and checks it off his l
 
 **Buzzy:**
 ```
-Parking lot, golden afternoon light. The family walks to the car with full bags. SEBA holds his completed picture list up like a trophy. AYI ruffles his hair.
+Parking lot, golden afternoon light. The family walks to the car with full bags. SEBA holds his completed picture list up like a trophy. AYI ruffles his hair. Final shot: front door of the house opens and BONITA jumps happily to greet SEBA, who hugs her.
 ```
 - AYI: "Capitán, ¿la próxima vez me dejas la lista a mí?"
 - SEBA: "Mmm… ¡te nombro subcapitana!"
+- (En casa, abrazando a Bonita) SEBA: "¡Misión cumplida, Bonita!"
 - NARRADOR: "Cuando nos anticipamos, el estadio baja el volumen… y todos ganamos el partido."
 - Texto final: **"La Cabeza de Seba — Lo que sucede en la cabeza de Seba"**
 
