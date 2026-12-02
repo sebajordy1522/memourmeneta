@@ -12,6 +12,9 @@
 | Ayi | 13 | Responsable, a veces impaciente, quiere mucho a su hermano. | Representa a los hermanos. |
 | Bárbara | 38 | Organizada, cansada, lo intenta todo. | Mamá. Muestra el error y luego la solución. |
 | Alejandro | 40 | Tranquilo y divertido, a veces pierde la paciencia. | Papá. Muestra el error y luego la solución. |
+| Bonita | 5 años | Perrita leal, juguetona y tranquila. Compañera inseparable de Seba. | En la realidad: lo acompaña, lo calma, lo sigue a todos lados. En su cabeza (el estadio): su compañera de cabina de relato / mascota del estadio. |
+
+> Bonita: diseño visual pendiente de la foto de referencia que enviará el usuario. Cuando llegue, completar su línea en la ficha visual.
 
 ## Ficha visual (pegar al inicio de cada escena en Buzzy)
 
@@ -21,6 +24,7 @@ SEBASTIAN (SEBA): 8-year-old boy, messy dark brown hair, big brown eyes, light-t
 AYI: 13-year-old girl, long dark hair in a high ponytail, purple hoodie, jeans, headphones around her neck.
 MOM (BARBARA): 38, shoulder-length wavy brown hair, light-blue blouse, holding a coffee mug.
 DAD (ALEJANDRO): 40, short black hair, short beard, glasses, gray sweater.
+BONITA: 5-year-old female dog, SEBA's loyal companion. [PENDING: breed, size, coat color and markings from the user's reference photo]
 ```
 
 ## Estructura de cada episodio (Short ~60 s)
