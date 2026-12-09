@@ -73,7 +73,7 @@ No on-screen text, no name labels, no words on clothes or objects. The boy's jer
 4. Clip 4: …1701326777
 5. Clip 5: imagen `referencias/estilos/clip5-cabina-seba-bonita.jpg` (8 s, zoom lento + narrador)
 6. Clip 6: …1988464282 **desde el segundo 2.5** (+ rebobinado y "Repitamos la jugada")
-7. Clip 7: …3291055406
+7. Clip 7: …3291055406 **desde el segundo 1.1** (el tick aparece solo, sin que Seba lo dibuje; al cortar, ya está marcado y Seba tiene el plumón en la mano)
 8. Clip 8: …3301110241
 9. Tarjeta final (~6 s): 5 tips + narrador de cierre + "La Cabeza de Seba"
 
