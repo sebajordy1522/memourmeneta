@@ -52,3 +52,18 @@ No text, no logos, no watermark.
 - `Make Seba's hair messier and his smile more mischievous` (pelo más desordenado, sonrisa más traviesa)
 - `Keep everything the same but make the colors warmer` (todo igual, colores más cálidos)
 - `Make the characters slightly smaller so they fit fully in the frame` (que quepan enteros)
+
+---
+
+## Fichas individuales desde la foto oficial (para ingredientes de Flow)
+
+Adjuntar `referencias/familia-3d-oficial.png` en cada pedido, un personaje por chat. Guardar como `referencias/fichas/<nombre>.png`.
+
+Base común (va al final de cada prompt):
+`Keep EXACTLY the same face, proportions, colors and 3D style as in the attached image. Square 1:1 image: on the left a large close-up portrait (head and shoulders), on the right the full body standing, front view. Plain light gray background, soft even light, no other characters, no text, no logos.`
+
+1. **Seba:** From the attached family image, create a character reference sheet of ONLY the 8-year-old boy with the number 10 jersey. Hair: very dark brown, almost black, messy. Skin: warm tan. Big brown eyes. Plain sky-blue jersey with a navy V-collar and only the number 10 (no logos, no crest), black shorts, white socks, untied white sneakers, toy microphone with a blue handle.
+2. **Bonita:** ONLY the dog: 5-year-old small-to-medium mixed-breed female, fluffy golden-ginger coat, cream chest and paws, slightly darker muzzle, black nose, amber-brown eyes, semi-floppy ears, bushy curled tail, red collar with a small round gold tag. Not a golden retriever. Close-up of the head on the left, full body sitting on the right.
+3. **Mamá (Bárbara):** ONLY the mother with the coffee mug. Hair: medium brown, wavy, shoulder-length, NOT red, NOT auburn, NOT copper. Light skin. Light-blue long-sleeve blouse, slim black pants, dark gray flat shoes, plain beige mug.
+4. **Ayi:** ONLY the 13-year-old girl. Hair: jet-black, long, in a high ponytail with a purple hair tie. Skin: warm tan. Purple hoodie, dark headphones around her neck, blue jeans with rolled cuffs, dark gray sneakers.
+5. **Papá (Alejandro):** ONLY the father. Short black hair, short black beard, black rectangular glasses, tan skin. Gray crew-neck sweater, black pants, brown leather shoes.
