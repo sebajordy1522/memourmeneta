@@ -10,8 +10,8 @@ Fichas en `referencias/fichas/` (seba, bonita, mama, ayi, papa). En Flow: subir 
 | 4 | ✅ aprobado (…1701326777). Ojo: carteles del fondo con letras inventadas (sin marcas reales) |
 | 5 | ✅ imagen Gemini: referencias/estilos/clip5-cabina-seba-bonita.jpg (0 créditos) |
 | 6 | ✂️ usar v1 (…1988464282) desde el segundo 2.5 (después del salto de lado; el diálogo empieza ahí) + rebobinado y "Repitamos la jugada" en Reels Studio. v2 (…2342787627) descartada: Seba ya tenía zapatillas puestas |
-| 7 | 🔁 rehacer a 8 s: v1 (…2500020133) dura 4 s, voces de mamá y Seba casi iguales (≈250–360 Hz ambas) |
-| 8 | Flow |
+| 7 | ✅ v2 (…3291055406): 8 s, mamá ≈200–310 Hz y Seba ≈330–500 Hz, voces distintas |
+| 8 | ✅ (…3301110241): Ayi ≈250–370 Hz y Seba ≈400–500 Hz. Bonita sale con ellos en vez de quedarse en la ventana (aceptado) |
 
 ## Clip 2 — Las cuatro órdenes (REHACER)
 **Ingredientes:** mama.jpg + seba.jpg + ayi.jpg
@@ -64,5 +64,17 @@ The boy shouts with a high-pitched, very energetic 8-year-old boy voice, like a 
 The two voices must sound clearly different.
 No on-screen text, no name labels, no words on clothes or objects. The boy's jersey is plain with only the number 10: no brand logos, no crest, no badge.
 ```
+
+## Archivos finales para el montaje (en orden)
+
+1. Clip 1: …6138524453
+2. Clip 2: …1036537440
+3. Clip 3: …7025904
+4. Clip 4: …1701326777
+5. Clip 5: imagen `referencias/estilos/clip5-cabina-seba-bonita.jpg` (8 s, zoom lento + narrador)
+6. Clip 6: …1988464282 **desde el segundo 2.5** (+ rebobinado y "Repitamos la jugada")
+7. Clip 7: …3291055406
+8. Clip 8: …3301110241
+9. Tarjeta final (~6 s): 5 tips + narrador de cierre + "La Cabeza de Seba"
 
 Montaje y textos: ver sección "Montaje en Reels Studio" en `episodio-01-flow.md`.
