@@ -20,7 +20,7 @@ No on-screen text, no name labels, no words on clothes or objects. The boy's jer
 ```
 
 ## Clip 4 — Entrando a la cabeza de Seba
-**Ingredientes:** seba.jpg (+ estadio 2D sin palabras, si lo tienes)
+**Ingredientes:** seba.jpg + referencias/estilos/cabina-2d-comic-limpia.jpg
 ```
 Vertical 9:16. Starts in soft 3D animation in the cozy living room: warm beige walls, a large window with sheer cream curtains, a sage-green sofa with orange striped cushions, a round pastel striped rug, a small wooden side table: extreme close-up zoom into the big brown eyes of the 8-year-old boy (very dark brown messy hair, warm tan skin, plain sky-blue jersey with navy collar and only the number 10, black shorts, same boy as the reference image), then transitions into flat 2D comic-book style (bold ink outlines, halftone dots, bright flat colors): a colorful cartoon soccer stadium inside his head. Four soccer balls with simple icons (a sneaker, a toothbrush, a backpack, a clock) are kicked at the same time toward a small cartoon goalkeeper, who misses all of them. Crowd noise.
 The boy, as an excited sports commentator off screen, says in neutral Latin American Spanish: "¡Y la mamá lanza CUATRO pelotas al mismo tiempo! ¡El arquero no puede con todas!"
