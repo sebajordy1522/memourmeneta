@@ -9,8 +9,9 @@ Fichas en `referencias/fichas/` (seba, bonita, mama, ayi, papa). En Flow: subir 
 | 3 | ✅ aprobado (…7025904) |
 | 4 | ✅ aprobado (…1701326777). Ojo: carteles del fondo con letras inventadas (sin marcas reales) |
 | 5 | ✅ imagen Gemini: referencias/estilos/clip5-cabina-seba-bonita.jpg (0 créditos) |
-| 6 | 🔁 rehacer: la mamá cambia de lado (derecha → izquierda) y no hay contacto visual claro. v1 …1988464282 queda de respaldo |
-| 7, 8 | Flow |
+| 6 | ✂️ usar v1 (…1988464282) desde el segundo 2.5 (después del salto de lado; el diálogo empieza ahí) + rebobinado y "Repitamos la jugada" en Reels Studio. v2 (…2342787627) descartada: Seba ya tenía zapatillas puestas |
+| 7 | ⚠️ (…2500020133) dura solo 4 s: confirmar que se escuchen las dos frases. Imagen OK |
+| 8 | Flow |
 
 ## Clip 2 — Las cuatro órdenes (REHACER)
 **Ingredientes:** mama.jpg + seba.jpg + ayi.jpg
