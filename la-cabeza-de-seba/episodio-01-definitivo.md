@@ -7,8 +7,8 @@ Fichas en `referencias/fichas/` (seba, bonita, mama, ayi, papa). En Flow: subir 
 | 1 | ✅ aprobado (…6138524453) |
 | 2 | ✅ aprobado con fichas (…1036537440), 1er intento |
 | 3 | ✅ aprobado (…7025904) |
-| 4 | Flow |
-| 5 | 🆓 imagen en Gemini, animada en Reels Studio (0 créditos) |
+| 4 | ✅ aprobado (…1701326777). Ojo: carteles del fondo con letras inventadas (sin marcas reales) |
+| 5 | ✅ imagen Gemini: referencias/estilos/clip5-cabina-seba-bonita.jpg (0 créditos) |
 | 6, 7, 8 | Flow |
 
 ## Clip 2 — Las cuatro órdenes (REHACER)
