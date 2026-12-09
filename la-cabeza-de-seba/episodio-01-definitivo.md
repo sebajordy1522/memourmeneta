@@ -5,7 +5,7 @@ Fichas en `referencias/fichas/` (seba, bonita, mama, ayi, papa). En Flow: subir 
 | Clip | Estado |
 |---|---|
 | 1 | ✅ aprobado (…6138524453) |
-| 2 | 🔁 rehacer con fichas |
+| 2 | ✅ aprobado con fichas (…1036537440), 1er intento |
 | 3 | ✅ aprobado (…7025904) |
 | 4 | Flow |
 | 5 | 🆓 imagen en Gemini, animada en Reels Studio (0 créditos) |
