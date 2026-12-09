@@ -58,8 +58,9 @@ No on-screen text, no name labels, no words on clothes or objects. The boy's jer
 **Ingredientes:** familia-3d-oficial.png + papa.jpg + seba.jpg · **8 s**
 ```
 Soft 3D animated family cartoon, same characters, faces, colors and style as the reference images, vertical 9:16, 8 seconds. ONE continuous shot, no cuts, fixed camera, nobody changes sides. Inside the home by the same wooden front door, warm beige wall; on the door the picture checklist with three simple drawings (sneakers, toothbrush, backpack), all three with red check marks, no words. The door is open to a sunny morning. LEFT side, next to the open door: the father (short black hair, short black beard, black rectangular glasses, tan skin, gray sweater, black pants, brown shoes) holds the car keys and smiles; the mother (medium brown wavy shoulder-length hair, not red, light-blue long-sleeve blouse, slim black pants, dark gray flat shoes) stands beside him with her handbag. CENTER: the 13-year-old sister (jet-black hair in a high ponytail with a purple hair tie, warm tan skin, purple hoodie, headphones around her neck, jeans, school backpack) fist-bumps the 8-year-old boy (very dark brown messy hair, warm tan skin, plain sky-blue jersey with navy collar and only the number 10, black shorts, white sneakers, small backpack). The boy raises his toy microphone with a blue handle triumphantly. RIGHT side, in the background: only ONE dog, the small fluffy golden-ginger mixed-breed dog with cream chest, semi-floppy ears and a red collar with a gold tag, sits looking out the window, wagging her tail. At the end the whole family walks out through the open door on the left.
-The sister says in neutral Latin American Spanish: "Oye, hoy saliste antes que yo."
-The boy shouts like a sports commentator: "¡Y la familia llega a tiempo! ¡GOOOOL!"
+The sister says in neutral Latin American Spanish, with a calm, slightly lower teenage girl voice, relaxed and a bit sarcastic: "Oye, hoy saliste antes que yo."
+The boy shouts with a high-pitched, very energetic 8-year-old boy voice, like a sports commentator: "¡Y la familia llega a tiempo! ¡GOOOOL!"
+The two voices must sound clearly different.
 No on-screen text, no name labels, no words on clothes or objects. The boy's jersey is plain with only the number 10: no brand logos, no crest, no badge.
 ```
 

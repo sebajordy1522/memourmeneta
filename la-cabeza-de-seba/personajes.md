@@ -40,3 +40,17 @@ BONITA: 5-year-old small-to-medium mixed-breed female dog, fluffy medium-length 
 - Aviso en cada descripción: "Contenido educativo. No reemplaza la evaluación de un profesional de la salud."
 - Sin logos de FIFA, escudos de clubes ni jugadores reales. Equipos inventados.
 - Declarar contenido sintético en YouTube si las escenas se ven realistas.
+
+## Voces (para Flow/Veo y Reels Studio)
+
+Agregar al diálogo de cada personaje en el prompt:
+
+| Personaje | Descripción de voz (inglés, para el prompt) |
+|---|---|
+| Seba | high-pitched, very energetic 8-year-old boy voice, fast, like a sports commentator |
+| Ayi | calm, slightly lower 13-year-old teenage girl voice, relaxed and a bit sarcastic |
+| Bárbara | warm adult woman voice, mid-30s, medium pitch, clear |
+| Alejandro | deep, calm adult man voice, around 40 |
+| Narrador | warm, mature adult voice, slow and gentle (solo en Reels Studio) |
+
+Si en un clip la voz de Veo no calza, en Reels Studio se silencia ese tramo y se pone la voz fija del personaje (modo Serie).
