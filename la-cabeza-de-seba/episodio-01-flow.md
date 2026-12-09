@@ -48,6 +48,7 @@ Soft 3D animated cartoon soccer stadium seen from a commentator booth, colorful,
    - **B. Sin diálogo:** borra las líneas de diálogo y agrega `No dialogue, only ambient sound.` Las voces se ponen después en Reels Studio (voz consistente en todo el episodio).
 5. Empieza en el modo **rápido** (gasta menos créditos). Anota cuántos créditos gasta cada clip.
 6. Los **textos en pantalla** NO van en Flow: se agregan en Reels Studio.
+7. **Estilo de dos mundos:** casa = 3D (clips 1-3 y 6-8). Cabeza de Seba = 2D cómic (clips 4 y 5).
 
 ---
 
@@ -76,16 +77,16 @@ AYI sighs: "Todas las mañanas lo mismo…"
 ```
 
 ### Clip 4 — Entrando a la cabeza de Seba (8 s)
-**Ingredientes:** Seba, estadio.
+**Ingredientes:** Seba, estadio 2D cómic.
 ```
-Soft 3D animated cartoon, vertical 9:16. Extreme close-up zoom into SEBA's big brown eyes, transition into a colorful cartoon soccer stadium inside his head. Four soccer balls labeled with simple icons (a sneaker, a toothbrush, a backpack, a running clock) are kicked at the same time toward a small cartoon goalkeeper, who misses all of them. Crowd noise.
+Vertical 9:16. Starts in soft 3D animation with an extreme close-up zoom into SEBA's big brown eyes, then transitions into flat 2D comic-book style (bold ink outlines, halftone dots, bright flat colors): a colorful cartoon soccer stadium inside his head. Four soccer balls labeled with simple icons (a sneaker, a toothbrush, a backpack, a running clock) are kicked at the same time toward a small cartoon goalkeeper, who misses all of them. Crowd noise.
 SEBA as commentator, off screen, in neutral Latin American Spanish: "¡Y la mamá lanza CUATRO pelotas al mismo tiempo! ¡El arquero no puede con todas!"
 ```
 
 ### Clip 5 — El reloj que se derrite (8 s) — voz del narrador
-**Ingredientes:** Seba, Bonita, estadio (cabina).
+**Ingredientes:** Seba, Bonita, cabina 2D cómic.
 ```
-Soft 3D animated cartoon, vertical 9:16. Inside the stadium commentator booth: SEBA wears big headphones and looks overwhelmed; BONITA sits beside him wearing tiny dog headphones, tilting her head. Behind them a giant stadium clock melts and spins. Floating icons around: a bird, music notes, toast. Dreamy colorful lights.
+Flat 2D comic-book animation style (bold ink outlines, halftone dots, bright flat colors), vertical 9:16. Inside the stadium commentator booth: SEBA wears big headphones and looks overwhelmed; BONITA sits beside him wearing tiny dog headphones, tilting her head. Behind them a giant stadium clock melts and spins. Floating icons around: a bird, music notes, toast. Dreamy colorful lights.
 No dialogue, only ambient stadium sound.
 ```
 *(Aquí va la voz del NARRADOR en Reels Studio: "En la cabeza de Seba todo pasa a la vez… No es que no quiera. Su cerebro funciona distinto.")*
