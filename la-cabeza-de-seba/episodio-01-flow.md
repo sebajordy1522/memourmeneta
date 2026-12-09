@@ -61,12 +61,13 @@ Soft 3D animated family cartoon, vertical 9:16, morning living room. SEBA (8-yea
 SEBA says excitedly in neutral Latin American Spanish: "¡Atención, atención! ¡Último minuto del partido!"
 ```
 
-> **Regla aprendida en el clip 2:** no escribir los nombres en MAYÚSCULAS fuera del diálogo (Veo los dibuja como etiquetas: "MOM", "AYI"), describir a cada personaje y terminar con la línea de "sin textos". Subir SIEMPRE la imagen oficial como ingrediente.
+> **Reglas aprendidas en el clip 2:** (1) describir SIEMPRE la ropa completa de la mamá (pantalón negro, zapatos planos) para que no cambie; (2) decir a quién mira el que habla.
+> **Regla anterior:** no escribir los nombres en MAYÚSCULAS fuera del diálogo (Veo los dibuja como etiquetas: "MOM", "AYI"), describir a cada personaje y terminar con la línea de "sin textos". Subir SIEMPRE la imagen oficial como ingrediente.
 
 ### Clip 2 — Las cuatro órdenes (8 s)
 **Ingredientes:** familia-3d-oficial.png
 ```
-Soft 3D animated family cartoon, same characters and style as the reference image, vertical 9:16, cozy kitchen in the morning. The mother (wavy brown shoulder-length hair, light-blue blouse, plain white coffee mug) stands in the kitchen doorway, speaking fast and pointing in several directions. The 13-year-old sister (high dark ponytail, purple hoodie, headphones around her neck) eats toast at the table. In the background the 8-year-old boy (messy dark brown hair, plain sky-blue jersey with number 10, black shorts, white sneakers) keeps playing on the floor, not reacting.
+Soft 3D animated family cartoon, same characters and style as the reference image, vertical 9:16, cozy kitchen in the morning. The 8-year-old boy (messy dark brown hair, plain sky-blue jersey with number 10, black shorts, white socks) sits on the floor playing with toy cars, not reacting. The mother (wavy brown shoulder-length hair, light-blue long-sleeve blouse, slim black pants, dark gray flat shoes, plain white coffee mug) stands in the kitchen doorway, turned toward the boy, looking down directly at him and pointing at him, then in several directions, talking fast to him. The 13-year-old sister (high dark ponytail, purple hoodie, jeans) eats toast at the table in the background, not involved in the conversation.
 The mother says quickly in neutral Latin American Spanish: "Seba, ponte los zapatos, lávate los dientes, busca la mochila y apúrate que vamos tarde."
 No on-screen text, no name labels, no words on clothes or objects.
 ```
@@ -74,7 +75,7 @@ No on-screen text, no name labels, no words on clothes or objects.
 ### Clip 3 — El grito (8 s)
 **Ingredientes:** familia-3d-oficial.png
 ```
-Soft 3D animated family cartoon, same characters and style as the reference image, vertical 9:16, morning living room. The mother (wavy brown hair, light-blue blouse) puts her plain white coffee mug down and shouts, frustrated, hands on her hips. The 13-year-old sister (high ponytail, purple hoodie) rolls her eyes and sighs. The 8-year-old boy (plain sky-blue number 10 jersey) sits on the floor next to the fluffy golden-ginger dog with a red collar and looks up, confused.
+Soft 3D animated family cartoon, same characters and style as the reference image, vertical 9:16, morning living room. The mother (wavy brown shoulder-length hair, light-blue long-sleeve blouse, slim black pants, dark gray flat shoes) puts her plain white coffee mug down and shouts, frustrated, hands on her hips. The 13-year-old sister (high ponytail, purple hoodie) rolls her eyes and sighs. The 8-year-old boy (plain sky-blue number 10 jersey) sits on the floor next to the fluffy golden-ginger dog with a red collar and looks up, confused.
 The mother shouts in neutral Latin American Spanish: "¡Sebastián! ¡Te lo dije cinco veces!"
 The sister sighs: "Todas las mañanas lo mismo…"
 No on-screen text, no name labels, no words on clothes or objects.
@@ -99,7 +100,7 @@ No dialogue, only ambient stadium sound. No on-screen text, no name labels, no w
 ### Clip 6 — Repitamos la jugada (8 s)
 **Ingredientes:** familia-3d-oficial.png
 ```
-Soft 3D animated family cartoon, same characters and style as the reference image, vertical 9:16, morning living room, warm light. Rewind effect at the start. The mother (wavy brown hair, light-blue blouse) puts her coffee mug down, walks to the 8-year-old boy (plain sky-blue number 10 jersey, sitting on the floor in socks), kneels to his eye level and gently touches his shoulder. They make eye contact. The fluffy golden-ginger dog with a red collar trots in and drops a white sneaker at the boy's feet. The boy smiles and starts putting on his sneakers.
+Soft 3D animated family cartoon, same characters and style as the reference image, vertical 9:16, morning living room, warm light. Rewind effect at the start. The mother (wavy brown shoulder-length hair, light-blue long-sleeve blouse, slim black pants, dark gray flat shoes) puts her coffee mug down, walks to the 8-year-old boy (plain sky-blue number 10 jersey, sitting on the floor in socks), kneels to his eye level and gently touches his shoulder. They make eye contact. The fluffy golden-ginger dog with a red collar trots in and drops a white sneaker at the boy's feet. The boy smiles and starts putting on his sneakers.
 The mother says calmly in neutral Latin American Spanish: "Seba, mírame. Zapatos. Ahora."
 The boy says happily: "¡Zapatos! ¡Gracias, Bonita!"
 No on-screen text, no name labels, no words on clothes or objects.
@@ -108,7 +109,7 @@ No on-screen text, no name labels, no words on clothes or objects.
 ### Clip 7 — La táctica de la mañana (8 s)
 **Ingredientes:** familia-3d-oficial.png
 ```
-Soft 3D animated family cartoon, same characters and style as the reference image, vertical 9:16. By the front door: a picture checklist with three simple drawings only (sneakers, toothbrush, backpack), no words. The 8-year-old boy (plain sky-blue number 10 jersey, white sneakers on) marks the sneakers drawing with a big check mark. A colorful sand timer on a small table. The mother (wavy brown hair, light-blue blouse) gives him a high five.
+Soft 3D animated family cartoon, same characters and style as the reference image, vertical 9:16. By the front door: a picture checklist with three simple drawings only (sneakers, toothbrush, backpack), no words. The 8-year-old boy (plain sky-blue number 10 jersey, white sneakers on) marks the sneakers drawing with a big check mark. A colorful sand timer on a small table. The mother (wavy brown shoulder-length hair, light-blue long-sleeve blouse, slim black pants, dark gray flat shoes) gives him a high five.
 The mother says happily in neutral Latin American Spanish: "¡Golazo! ¿Qué sigue?"
 The boy, proud: "¡Los dientes!"
 No on-screen text, no name labels, no words on clothes or objects.
@@ -132,7 +133,7 @@ No on-screen text, no name labels, no words on clothes or objects.
 | Clip | Modo (rápido/calidad) | Créditos usados | ¿Personajes consistentes? | ¿Audio A o B? | Notas |
 |---|---|---|---|---|---|
 | 1 | rápido | 48 (2 versiones × 24) | Sí (versión B). La A sacó escudo y zapatillas azules | A (Veo) | Se usaron 48 de los 50 créditos diarios |
-| 2 | rápido | 48 + 48 (rehecho) | 1er intento no (etiquetas MOM/AYI, Seba de rojo). 2º intento sí, con imagen oficial adjunta y prompt nuevo | A | Elegida la versión …6354800 |
+| 2 | rápido | 48 + 48 + 48 (3 intentos) | 1er intento no (etiquetas MOM/AYI, Seba de rojo). 2º intento sí, con imagen oficial adjunta y prompt nuevo | A | 2º intento: la mamá le habla a Ayi y pantalón distinto → 3er intento con mamá mirando a Seba y ropa fija |
 | 3 | | | | | |
 | 4 | | | | | |
 | 5 | | | | | |
