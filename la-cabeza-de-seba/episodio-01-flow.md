@@ -123,7 +123,7 @@ SEBA shouts like a commentator: "¡Y la familia llega a tiempo! ¡GOOOOL!"
 
 | Clip | Modo (rápido/calidad) | Créditos usados | ¿Personajes consistentes? | ¿Audio A o B? | Notas |
 |---|---|---|---|---|---|
-| 1 | | | | | |
+| 1 | rápido | 48 (2 versiones × 24) | Sí (versión B). La A sacó escudo y zapatillas azules | A (Veo) | Se usaron 48 de los 50 créditos diarios |
 | 2 | | | | | |
 | 3 | | | | | |
 | 4 | | | | | |
