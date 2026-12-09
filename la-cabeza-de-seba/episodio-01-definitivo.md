@@ -10,7 +10,7 @@ Fichas en `referencias/fichas/` (seba, bonita, mama, ayi, papa). En Flow: subir 
 | 4 | ✅ aprobado (…1701326777). Ojo: carteles del fondo con letras inventadas (sin marcas reales) |
 | 5 | ✅ imagen Gemini: referencias/estilos/clip5-cabina-seba-bonita.jpg (0 créditos) |
 | 6 | ✂️ usar v1 (…1988464282) desde el segundo 2.5 (después del salto de lado; el diálogo empieza ahí) + rebobinado y "Repitamos la jugada" en Reels Studio. v2 (…2342787627) descartada: Seba ya tenía zapatillas puestas |
-| 7 | ⚠️ (…2500020133) dura solo 4 s: confirmar que se escuchen las dos frases. Imagen OK |
+| 7 | 🔁 rehacer a 8 s: v1 (…2500020133) dura 4 s, voces de mamá y Seba casi iguales (≈250–360 Hz ambas) |
 | 8 | Flow |
 
 ## Clip 2 — Las cuatro órdenes (REHACER)
@@ -45,12 +45,13 @@ The boy says happily: "¡Zapatos! ¡Gracias, Bonita! ¡Gran asistencia!"
 No on-screen text, no name labels, no words on clothes or objects. The boy's jersey is plain with only the number 10: no brand logos, no crest, no badge.
 ```
 
-## Clip 7 — La táctica de la mañana
-**Ingredientes:** seba.jpg + mama.jpg
+## Clip 7 — La táctica de la mañana (v2: 8 s, voces distintas, posiciones fijas)
+**Ingredientes:** seba.jpg + mama.jpg · **8 s**
 ```
-Soft 3D animated family cartoon, same characters, faces, colors and style as the reference images, vertical 9:16. Inside the same home by the wooden front door, warm beige wall. On the door: a picture checklist with three simple drawings only (sneakers, toothbrush, backpack), no words. The 8-year-old boy (very dark brown messy hair, warm tan skin, plain sky-blue jersey with navy collar and only the number 10, black shorts, now wearing white sneakers) marks the sneakers drawing with a big check mark. A colorful sand timer on a small table next to the door. The mother (medium brown wavy shoulder-length hair, not red, light-blue long-sleeve blouse, slim black pants, dark gray flat shoes) gives him a high five.
-The mother says happily in neutral Latin American Spanish: "¡Golazo! ¿Qué sigue en tu táctica?"
-The boy, proud: "¡Los dientes!"
+Soft 3D animated family cartoon, same characters, faces, colors and style as the reference images, vertical 9:16, 8 seconds. ONE continuous shot, no cuts, fixed camera, nobody changes sides. Inside the home by the wooden front door, warm beige wall. On the door: a picture checklist with three simple drawings only (sneakers, toothbrush, backpack) and an empty box next to each, no words. LEFT: a small wooden table with a colorful sand timer. CENTER: the 8-year-old boy (very dark brown messy hair, warm tan skin, plain sky-blue jersey with navy collar and only the number 10, black shorts, white sneakers on) holds a red marker and draws a big red check mark in the box next to the sneakers drawing only. RIGHT: the mother (medium brown wavy shoulder-length hair, not red, light-blue long-sleeve blouse, slim black pants, dark gray flat shoes) smiles and gives him a high five.
+The mother says happily, with a warm adult woman voice, medium pitch, in neutral Latin American Spanish: "¡Golazo! ¿Qué sigue en tu táctica?"
+After a short pause, the boy answers proudly with a high-pitched, very energetic 8-year-old boy voice: "¡Los dientes!"
+The two voices must sound clearly different: an adult woman and a young boy.
 No on-screen text, no name labels, no words on clothes or objects. The boy's jersey is plain with only the number 10: no brand logos, no crest, no badge.
 ```
 
