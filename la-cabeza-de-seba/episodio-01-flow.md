@@ -61,58 +61,66 @@ Soft 3D animated family cartoon, vertical 9:16, morning living room. SEBA (8-yea
 SEBA says excitedly in neutral Latin American Spanish: "¡Atención, atención! ¡Último minuto del partido!"
 ```
 
+> **Regla aprendida en el clip 2:** no escribir los nombres en MAYÚSCULAS fuera del diálogo (Veo los dibuja como etiquetas: "MOM", "AYI"), describir a cada personaje y terminar con la línea de "sin textos". Subir SIEMPRE la imagen oficial como ingrediente.
+
 ### Clip 2 — Las cuatro órdenes (8 s)
-**Ingredientes:** Bárbara, Ayi, Seba, cocina/sala.
+**Ingredientes:** familia-3d-oficial.png
 ```
-Soft 3D animated family cartoon, vertical 9:16. MOM (wavy brown hair, light-blue blouse, coffee mug) stands in the kitchen doorway speaking fast and pointing in several directions. AYI (13, ponytail, purple hoodie) eats toast at the table. In the background SEBA keeps playing on the floor, not reacting.
-MOM says quickly in neutral Latin American Spanish: "Seba, ponte los zapatos, lávate los dientes, busca la mochila y apúrate que vamos tarde."
+Soft 3D animated family cartoon, same characters and style as the reference image, vertical 9:16, cozy kitchen in the morning. The mother (wavy brown shoulder-length hair, light-blue blouse, plain white coffee mug) stands in the kitchen doorway, speaking fast and pointing in several directions. The 13-year-old sister (high dark ponytail, purple hoodie, headphones around her neck) eats toast at the table. In the background the 8-year-old boy (messy dark brown hair, plain sky-blue jersey with number 10, black shorts, white sneakers) keeps playing on the floor, not reacting.
+The mother says quickly in neutral Latin American Spanish: "Seba, ponte los zapatos, lávate los dientes, busca la mochila y apúrate que vamos tarde."
+No on-screen text, no name labels, no words on clothes or objects.
 ```
 
 ### Clip 3 — El grito (8 s)
-**Ingredientes:** Bárbara, Ayi, Seba.
+**Ingredientes:** familia-3d-oficial.png
 ```
-Soft 3D animated family cartoon, vertical 9:16. MOM puts her coffee down and shouts, frustrated, hands on her hips. AYI rolls her eyes and sighs. SEBA, on the floor with BONITA, looks up confused.
-MOM shouts in neutral Latin American Spanish: "¡Sebastián! ¡Te lo dije cinco veces!"
-AYI sighs: "Todas las mañanas lo mismo…"
+Soft 3D animated family cartoon, same characters and style as the reference image, vertical 9:16, morning living room. The mother (wavy brown hair, light-blue blouse) puts her plain white coffee mug down and shouts, frustrated, hands on her hips. The 13-year-old sister (high ponytail, purple hoodie) rolls her eyes and sighs. The 8-year-old boy (plain sky-blue number 10 jersey) sits on the floor next to the fluffy golden-ginger dog with a red collar and looks up, confused.
+The mother shouts in neutral Latin American Spanish: "¡Sebastián! ¡Te lo dije cinco veces!"
+The sister sighs: "Todas las mañanas lo mismo…"
+No on-screen text, no name labels, no words on clothes or objects.
 ```
 
 ### Clip 4 — Entrando a la cabeza de Seba (8 s)
-**Ingredientes:** Seba, estadio 2D cómic.
+**Ingredientes:** familia-3d-oficial.png + estadio 2D cómic
 ```
-Vertical 9:16. Starts in soft 3D animation with an extreme close-up zoom into SEBA's big brown eyes, then transitions into flat 2D comic-book style (bold ink outlines, halftone dots, bright flat colors): a colorful cartoon soccer stadium inside his head. Four soccer balls labeled with simple icons (a sneaker, a toothbrush, a backpack, a running clock) are kicked at the same time toward a small cartoon goalkeeper, who misses all of them. Crowd noise.
-SEBA as commentator, off screen, in neutral Latin American Spanish: "¡Y la mamá lanza CUATRO pelotas al mismo tiempo! ¡El arquero no puede con todas!"
+Vertical 9:16. Starts in soft 3D animation with an extreme close-up zoom into the 8-year-old boy's big brown eyes (same boy as the reference image), then transitions into flat 2D comic-book style (bold ink outlines, halftone dots, bright flat colors): a colorful cartoon soccer stadium inside his head. Four soccer balls with simple icons (a sneaker, a toothbrush, a backpack, a clock) are kicked at the same time toward a small cartoon goalkeeper, who misses all of them. Crowd noise.
+The boy, as an excited sports commentator off screen, says in neutral Latin American Spanish: "¡Y la mamá lanza CUATRO pelotas al mismo tiempo! ¡El arquero no puede con todas!"
+No on-screen text, no name labels, no words on clothes or objects.
 ```
 
 ### Clip 5 — El reloj que se derrite (8 s) — voz del narrador
-**Ingredientes:** Seba, Bonita, cabina 2D cómic.
+**Ingredientes:** familia-3d-oficial.png + estadio 2D cómic
 ```
-Flat 2D comic-book animation style (bold ink outlines, halftone dots, bright flat colors), vertical 9:16. Inside the stadium commentator booth: SEBA wears big headphones and looks overwhelmed; BONITA sits beside him wearing tiny dog headphones, tilting her head. Behind them a giant stadium clock melts and spins. Floating icons around: a bird, music notes, toast. Dreamy colorful lights.
-No dialogue, only ambient stadium sound.
+Flat 2D comic-book animation style (bold ink outlines, halftone dots, bright flat colors), vertical 9:16. Inside a stadium commentator booth: the 8-year-old boy (messy dark brown hair, plain sky-blue number 10 jersey) wears big headphones and looks overwhelmed; the fluffy golden-ginger dog with a red collar sits beside him wearing tiny headphones, tilting her head. Behind them a giant stadium clock melts and spins. Floating icons around: a bird, music notes, toast. Dreamy colorful lights.
+No dialogue, only ambient stadium sound. No on-screen text, no name labels, no words on clothes or objects.
 ```
 *(Aquí va la voz del NARRADOR en Reels Studio: "En la cabeza de Seba todo pasa a la vez… No es que no quiera. Su cerebro funciona distinto.")*
 
 ### Clip 6 — Repitamos la jugada (8 s)
-**Ingredientes:** Bárbara, Seba, Bonita, sala.
+**Ingredientes:** familia-3d-oficial.png
 ```
-Soft 3D animated family cartoon, vertical 9:16, warm morning light. Rewind effect at the start. MOM puts the coffee down, walks to SEBA, kneels to his eye level and gently touches his shoulder. They make eye contact. BONITA trots in and drops the second sneaker at SEBA's feet. SEBA smiles and starts putting on his sneakers.
-MOM says calmly in neutral Latin American Spanish: "Seba, mírame. Zapatos. Ahora."
-SEBA: "¡Zapatos! ¡Gracias, Bonita!"
+Soft 3D animated family cartoon, same characters and style as the reference image, vertical 9:16, morning living room, warm light. Rewind effect at the start. The mother (wavy brown hair, light-blue blouse) puts her coffee mug down, walks to the 8-year-old boy (plain sky-blue number 10 jersey, sitting on the floor in socks), kneels to his eye level and gently touches his shoulder. They make eye contact. The fluffy golden-ginger dog with a red collar trots in and drops a white sneaker at the boy's feet. The boy smiles and starts putting on his sneakers.
+The mother says calmly in neutral Latin American Spanish: "Seba, mírame. Zapatos. Ahora."
+The boy says happily: "¡Zapatos! ¡Gracias, Bonita!"
+No on-screen text, no name labels, no words on clothes or objects.
 ```
 
 ### Clip 7 — La táctica de la mañana (8 s)
-**Ingredientes:** Seba, Bárbara, puerta.
+**Ingredientes:** familia-3d-oficial.png
 ```
-Soft 3D animated family cartoon, vertical 9:16. Close-up of the front door: a picture checklist with three drawings (sneakers, toothbrush, backpack). SEBA marks the sneakers drawing with a big check mark. A colorful sand timer on a small table. MOM gives SEBA a high five.
-MOM says happily in neutral Latin American Spanish: "¡Golazo! ¿Qué sigue?"
-SEBA, proud: "¡Los dientes!"
+Soft 3D animated family cartoon, same characters and style as the reference image, vertical 9:16. By the front door: a picture checklist with three simple drawings only (sneakers, toothbrush, backpack), no words. The 8-year-old boy (plain sky-blue number 10 jersey, white sneakers on) marks the sneakers drawing with a big check mark. A colorful sand timer on a small table. The mother (wavy brown hair, light-blue blouse) gives him a high five.
+The mother says happily in neutral Latin American Spanish: "¡Golazo! ¿Qué sigue?"
+The boy, proud: "¡Los dientes!"
+No on-screen text, no name labels, no words on clothes or objects.
 ```
 
 ### Clip 8 — ¡Gol! (8 s)
-**Ingredientes:** familia completa, Bonita, puerta.
+**Ingredientes:** familia-3d-oficial.png
 ```
-Soft 3D animated family cartoon, vertical 9:16. Front door, sunny morning. DAD (short beard, glasses, gray sweater) holds the car keys and smiles. AYI fist-bumps SEBA. The whole family walks out on time. SEBA raises his toy microphone triumphantly. BONITA watches from the window, wagging her tail.
-AYI says in neutral Latin American Spanish: "Oye, hoy saliste antes que yo."
-SEBA shouts like a commentator: "¡Y la familia llega a tiempo! ¡GOOOOL!"
+Soft 3D animated family cartoon, same characters and style as the reference image, vertical 9:16. Front door, sunny morning. The father (short black hair, short beard, glasses, gray sweater) holds the car keys and smiles. The 13-year-old sister (high ponytail, purple hoodie) fist-bumps the 8-year-old boy (plain sky-blue number 10 jersey). The whole family walks out on time. The boy raises his toy microphone triumphantly. The fluffy golden-ginger dog with a red collar watches from the window, wagging her tail.
+The sister says in neutral Latin American Spanish: "Oye, hoy saliste antes que yo."
+The boy shouts like a sports commentator: "¡Y la familia llega a tiempo! ¡GOOOOL!"
+No on-screen text, no name labels, no words on clothes or objects.
 ```
 
 *(Cierre en Reels Studio: voz del NARRADOR "Cuando entendemos cómo piensa, dejamos de pelear con él… y empezamos a jugar en su mismo equipo." + texto final del canal.)*
@@ -124,7 +132,7 @@ SEBA shouts like a commentator: "¡Y la familia llega a tiempo! ¡GOOOOL!"
 | Clip | Modo (rápido/calidad) | Créditos usados | ¿Personajes consistentes? | ¿Audio A o B? | Notas |
 |---|---|---|---|---|---|
 | 1 | rápido | 48 (2 versiones × 24) | Sí (versión B). La A sacó escudo y zapatillas azules | A (Veo) | Se usaron 48 de los 50 créditos diarios |
-| 2 | | | | | |
+| 2 | rápido | 48 | No: etiquetas MOM/AYI, Seba con camiseta roja | A | Rehacer con prompt nuevo |
 | 3 | | | | | |
 | 4 | | | | | |
 | 5 | | | | | |
