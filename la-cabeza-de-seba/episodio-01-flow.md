@@ -132,7 +132,7 @@ No on-screen text, no name labels, no words on clothes or objects.
 | Clip | Modo (rápido/calidad) | Créditos usados | ¿Personajes consistentes? | ¿Audio A o B? | Notas |
 |---|---|---|---|---|---|
 | 1 | rápido | 48 (2 versiones × 24) | Sí (versión B). La A sacó escudo y zapatillas azules | A (Veo) | Se usaron 48 de los 50 créditos diarios |
-| 2 | rápido | 48 | No: etiquetas MOM/AYI, Seba con camiseta roja | A | Rehacer con prompt nuevo |
+| 2 | rápido | 48 + 48 (rehecho) | 1er intento no (etiquetas MOM/AYI, Seba de rojo). 2º intento sí, con imagen oficial adjunta y prompt nuevo | A | Elegida la versión …6354800 |
 | 3 | | | | | |
 | 4 | | | | | |
 | 5 | | | | | |
