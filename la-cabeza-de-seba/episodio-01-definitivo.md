@@ -9,7 +9,7 @@ Fichas en `referencias/fichas/` (seba, bonita, mama, ayi, papa). En Flow: subir 
 | 3 | ✅ aprobado (…7025904) |
 | 4 | ✅ aprobado (…1701326777). Ojo: carteles del fondo con letras inventadas (sin marcas reales) |
 | 5 | ✅ imagen Gemini: referencias/estilos/clip5-cabina-seba-bonita.jpg (0 créditos) |
-| 6 | ✅ aprobado (…1988464282), 1er intento |
+| 6 | 🔁 rehacer: la mamá cambia de lado (derecha → izquierda) y no hay contacto visual claro. v1 …1988464282 queda de respaldo |
 | 7, 8 | Flow |
 
 ## Clip 2 — Las cuatro órdenes (REHACER)
@@ -35,11 +35,11 @@ Using the two attached character images (the boy and the dog), create ONE vertic
 ```
 En Reels Studio: subir la imagen como escena de 8 s con zoom lento + narrador.
 
-## Clip 6 — Repitamos la jugada
+## Clip 6 — Repitamos la jugada (v2: mamá siempre a la derecha, sin cortes)
 **Ingredientes:** mama.jpg + seba.jpg + bonita.jpg
 ```
-Soft 3D animated family cartoon, same characters, faces, colors and style as the reference images, vertical 9:16, the cozy living room: warm beige walls, a large window with sheer cream curtains, a sage-green sofa with orange striped cushions, a round pastel striped rug, a small wooden side table, warm morning light. The first second is a quick rewind effect with no dialogue. Then: The mother (medium brown wavy shoulder-length hair, not red, light-blue long-sleeve blouse, slim black pants, dark gray flat shoes) puts her plain beige coffee mug down, walks to the 8-year-old boy (very dark brown messy hair, warm tan skin, plain sky-blue jersey with navy collar and only the number 10, black shorts, white socks, no shoes) who sits on the rug with one white sneaker next to him, kneels to his eye level and gently touches his shoulder. They make eye contact. The small fluffy golden-ginger mixed-breed dog with cream chest, semi-floppy ears and a red collar with a gold tag trots in and drops the second white sneaker at the boy's feet. The boy smiles and starts putting on his white sneakers.
-The mother says calmly in neutral Latin American Spanish: "Seba, mírame. Zapatos. Ahora."
+Soft 3D animated family cartoon, same characters, faces, colors and style as the reference images, vertical 9:16, the cozy living room: warm beige walls, a large window with sheer cream curtains, a sage-green sofa with orange striped cushions, a round pastel striped rug, a small wooden side table on the RIGHT side. ONE continuous shot, no cuts, fixed camera. The first second is a quick rewind effect with no dialogue. The 8-year-old boy (very dark brown messy hair, warm tan skin, plain sky-blue jersey with navy collar and only the number 10, black shorts, white socks, no shoes) sits in the CENTER of the rug with one white sneaker next to him. The mother (medium brown wavy shoulder-length hair, not red, light-blue long-sleeve blouse, slim black pants, dark gray flat shoes) stands on the RIGHT side, puts her plain beige coffee mug down on the side table, takes two steps and kneels on the boy's RIGHT side, sitting back on her heels so her face is at the same height as his. She STAYS on the right side the whole time. She gently holds his shoulder and they look directly into each other's eyes, face to face. Her expression is calm, kind and firm, a soft smile, not laughing. Then the small fluffy golden-ginger mixed-breed dog with cream chest, semi-floppy ears and a red collar with a gold tag enters from the LEFT side and drops the second white sneaker at the boy's feet. The boy smiles and starts putting on his white sneakers.
+The mother says calmly and firmly in neutral Latin American Spanish, looking into his eyes: "Seba, mírame. Zapatos. Ahora."
 The boy says happily: "¡Zapatos! ¡Gracias, Bonita! ¡Gran asistencia!"
 No on-screen text, no name labels, no words on clothes or objects. The boy's jersey is plain with only the number 10: no brand logos, no crest, no badge.
 ```
