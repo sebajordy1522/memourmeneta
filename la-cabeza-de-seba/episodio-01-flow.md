@@ -69,7 +69,7 @@ SEBA says excitedly in neutral Latin American Spanish: "¡Atención, atención! 
 ```
 Soft 3D animated family cartoon, same characters and style as the reference image, vertical 9:16, cozy kitchen in the morning. The 8-year-old boy (messy dark brown hair, plain sky-blue jersey with number 10, black shorts, white socks) sits on the floor playing with toy cars, not reacting. The mother (wavy brown shoulder-length hair, light-blue long-sleeve blouse, slim black pants, dark gray flat shoes, plain white coffee mug) stands in the kitchen doorway, turned toward the boy, looking down directly at him and pointing at him, then in several directions, talking fast to him. The 13-year-old sister (high dark ponytail, purple hoodie, jeans) eats toast at the table in the background, not involved in the conversation.
 The mother says quickly in neutral Latin American Spanish: "Seba, ponte los zapatos, lávate los dientes, busca la mochila y apúrate que vamos tarde."
-No on-screen text, no name labels, no words on clothes or objects.
+No on-screen text, no name labels, no words on clothes or objects. The boy's jersey is plain with only the number 10: no brand logos, no crest, no badge, no ball emblem.
 ```
 
 ### Clip 3 — El grito (8 s)
@@ -78,7 +78,7 @@ No on-screen text, no name labels, no words on clothes or objects.
 Soft 3D animated family cartoon, same characters and style as the reference image, vertical 9:16, morning living room. The mother (wavy brown shoulder-length hair, light-blue long-sleeve blouse, slim black pants, dark gray flat shoes) puts her plain white coffee mug down and shouts, frustrated, hands on her hips. The 13-year-old sister (high ponytail, purple hoodie) rolls her eyes and sighs. The 8-year-old boy (plain sky-blue number 10 jersey) sits on the floor next to the fluffy golden-ginger dog with a red collar and looks up, confused.
 The mother shouts in neutral Latin American Spanish: "¡Sebastián! ¡Te lo dije cinco veces!"
 The sister sighs: "Todas las mañanas lo mismo…"
-No on-screen text, no name labels, no words on clothes or objects.
+No on-screen text, no name labels, no words on clothes or objects. The boy's jersey is plain with only the number 10: no brand logos, no crest, no badge, no ball emblem.
 ```
 
 ### Clip 4 — Entrando a la cabeza de Seba (8 s)
@@ -86,14 +86,14 @@ No on-screen text, no name labels, no words on clothes or objects.
 ```
 Vertical 9:16. Starts in soft 3D animation with an extreme close-up zoom into the 8-year-old boy's big brown eyes (same boy as the reference image), then transitions into flat 2D comic-book style (bold ink outlines, halftone dots, bright flat colors): a colorful cartoon soccer stadium inside his head. Four soccer balls with simple icons (a sneaker, a toothbrush, a backpack, a clock) are kicked at the same time toward a small cartoon goalkeeper, who misses all of them. Crowd noise.
 The boy, as an excited sports commentator off screen, says in neutral Latin American Spanish: "¡Y la mamá lanza CUATRO pelotas al mismo tiempo! ¡El arquero no puede con todas!"
-No on-screen text, no name labels, no words on clothes or objects.
+No on-screen text, no name labels, no words on clothes or objects. The boy's jersey is plain with only the number 10: no brand logos, no crest, no badge, no ball emblem.
 ```
 
 ### Clip 5 — El reloj que se derrite (8 s) — voz del narrador
 **Ingredientes:** familia-3d-oficial.png + estadio 2D cómic
 ```
 Flat 2D comic-book animation style (bold ink outlines, halftone dots, bright flat colors), vertical 9:16. Inside a stadium commentator booth: the 8-year-old boy (messy dark brown hair, plain sky-blue number 10 jersey) wears big headphones and looks overwhelmed; the fluffy golden-ginger dog with a red collar sits beside him wearing tiny headphones, tilting her head. Behind them a giant stadium clock melts and spins. Floating icons around: a bird, music notes, toast. Dreamy colorful lights.
-No dialogue, only ambient stadium sound. No on-screen text, no name labels, no words on clothes or objects.
+No dialogue, only ambient stadium sound. No on-screen text, no name labels, no words on clothes or objects. The boy's jersey is plain with only the number 10: no brand logos, no crest, no badge, no ball emblem.
 ```
 *(Aquí va la voz del NARRADOR en Reels Studio: "En la cabeza de Seba todo pasa a la vez… No es que no quiera. Su cerebro funciona distinto.")*
 
@@ -103,7 +103,7 @@ No dialogue, only ambient stadium sound. No on-screen text, no name labels, no w
 Soft 3D animated family cartoon, same characters and style as the reference image, vertical 9:16, morning living room, warm light. Rewind effect at the start. The mother (wavy brown shoulder-length hair, light-blue long-sleeve blouse, slim black pants, dark gray flat shoes) puts her coffee mug down, walks to the 8-year-old boy (plain sky-blue number 10 jersey, sitting on the floor in socks), kneels to his eye level and gently touches his shoulder. They make eye contact. The fluffy golden-ginger dog with a red collar trots in and drops a white sneaker at the boy's feet. The boy smiles and starts putting on his sneakers.
 The mother says calmly in neutral Latin American Spanish: "Seba, mírame. Zapatos. Ahora."
 The boy says happily: "¡Zapatos! ¡Gracias, Bonita!"
-No on-screen text, no name labels, no words on clothes or objects.
+No on-screen text, no name labels, no words on clothes or objects. The boy's jersey is plain with only the number 10: no brand logos, no crest, no badge, no ball emblem.
 ```
 
 ### Clip 7 — La táctica de la mañana (8 s)
@@ -112,7 +112,7 @@ No on-screen text, no name labels, no words on clothes or objects.
 Soft 3D animated family cartoon, same characters and style as the reference image, vertical 9:16. By the front door: a picture checklist with three simple drawings only (sneakers, toothbrush, backpack), no words. The 8-year-old boy (plain sky-blue number 10 jersey, white sneakers on) marks the sneakers drawing with a big check mark. A colorful sand timer on a small table. The mother (wavy brown shoulder-length hair, light-blue long-sleeve blouse, slim black pants, dark gray flat shoes) gives him a high five.
 The mother says happily in neutral Latin American Spanish: "¡Golazo! ¿Qué sigue?"
 The boy, proud: "¡Los dientes!"
-No on-screen text, no name labels, no words on clothes or objects.
+No on-screen text, no name labels, no words on clothes or objects. The boy's jersey is plain with only the number 10: no brand logos, no crest, no badge, no ball emblem.
 ```
 
 ### Clip 8 — ¡Gol! (8 s)
@@ -121,7 +121,7 @@ No on-screen text, no name labels, no words on clothes or objects.
 Soft 3D animated family cartoon, same characters and style as the reference image, vertical 9:16. Front door, sunny morning. The father (short black hair, short beard, glasses, gray sweater) holds the car keys and smiles. The 13-year-old sister (high ponytail, purple hoodie) fist-bumps the 8-year-old boy (plain sky-blue number 10 jersey). The whole family walks out on time. The boy raises his toy microphone triumphantly. The fluffy golden-ginger dog with a red collar watches from the window, wagging her tail.
 The sister says in neutral Latin American Spanish: "Oye, hoy saliste antes que yo."
 The boy shouts like a sports commentator: "¡Y la familia llega a tiempo! ¡GOOOOL!"
-No on-screen text, no name labels, no words on clothes or objects.
+No on-screen text, no name labels, no words on clothes or objects. The boy's jersey is plain with only the number 10: no brand logos, no crest, no badge, no ball emblem.
 ```
 
 *(Cierre en Reels Studio: voz del NARRADOR "Cuando entendemos cómo piensa, dejamos de pelear con él… y empezamos a jugar en su mismo equipo." + texto final del canal.)*
