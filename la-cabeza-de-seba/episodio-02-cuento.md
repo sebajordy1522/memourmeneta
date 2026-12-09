@@ -118,3 +118,9 @@ Cierre: **"La Cabeza de Seba — Lo que sucede en la cabeza de Seba"**
 
 ## Publicación
 Título, descripción (con el aviso) y hashtags: ver `episodio-02.md`. Marcar "contenido alterado o sintético" en YouTube.
+
+## Estado de imágenes (revisión final)
+- 1–10 aprobadas. Corregidas con edición en Gemini: 1, 2, 7 (calcetines) y 8 (regenerada en chat nuevo: pulgar arriba, tele en dibujos).
+- Guardadas en `referencias/ep2/`: ep2-01, ep2-02, ep2-07, ep2-08.
+- Regla nueva para futuros prompts: "plain sky-blue jersey with navy collar and navy sleeve cuffs, NO stripes on the shoulders; black shorts with a single thin white side stripe; white socks, no shoes (indoors)".
+- Gemini edita siempre la ÚLTIMA imagen del chat: para corregir otra, abrir chat nuevo o subirla de nuevo.
