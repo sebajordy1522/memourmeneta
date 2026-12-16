@@ -260,6 +260,9 @@ kbd{background:#232b3c;border-radius:3px;padding:0 4px;font-size:11px}
     <span class="muted" id="fxCount"></span>
   </div>
   <div class="muted" id="fxPacks"></div>
+  <div class="libtools" style="margin-top:8px"><strong title="Programa aparte (carpeta puente-vst) que carga tus plugins VST3 (y AU en Mac) y procesa el audio del FX del deck">🔌 Plugins VST3/AU</strong>
+    <button id="vstConnect">Conectar puente</button><button id="vstScan" title="Busca los plugins instalados en las carpetas habituales (la primera vez puede tardar)">Buscar plugins</button>
+    <span class="muted" id="vstStatus">Abre «FusionDJ Puente VST» y pulsa «Conectar puente».</span></div>
   <div class="muted" id="ctrlInfo"></div>
   <div class="log" id="midiLog"></div>
   <details><summary>Ayuda y atajos</summary><div class="help">
@@ -613,13 +616,13 @@ function importedLoops(t){return t&&t.loopsImp&&t.loopsImp.length?t.loopsImp:nul
 /* ================= EFFECTS ================= */
 function makeIR(sec=2.5,decay=3){const len=Math.floor(sec*ctx.sampleRate),b=ctx.createBuffer(2,len,ctx.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,decay)}return b}
 function shaper(fn,n=2048){const c=new Float32Array(n);for(let i=0;i<n;i++)c[i]=fn(i*2/(n-1)-1);return c}
-const FX_TYPES=['delay','reverb','flanger','phaser','autofilter','crush','dist','gate','pingpong','chorus','noise','vinyl','wam'];
-const INSERT_TYPES=['autofilter','crush','dist','gate','vinyl','wam'];
+const FX_TYPES=['delay','reverb','flanger','phaser','autofilter','crush','dist','gate','pingpong','chorus','noise','vinyl','wam','vst'];
+const INSERT_TYPES=['autofilter','crush','dist','gate','vinyl','wam','vst'];
 const fxLib=[];
 const fxPacks=[];
 function buildEffect(def,deck){
   const P=def.params||{},input=ctx.createGain(),output=ctx.createGain(),oscs=[],nodes=[input,output];
-  let set=()=>{},onBpm=()=>{},cleanup=()=>{},wam=null;const now=()=>ctx.currentTime,beat=()=>60/(deck.effBpm()||120);
+  let set=()=>{},onBpm=()=>{},cleanup=()=>{},wam=null,vst=null;const now=()=>ctx.currentTime,beat=()=>60/(deck.effBpm()||120);
   const osc=(f,type='sine')=>{const o=ctx.createOscillator();o.type=type;o.frequency.value=f;o.start();oscs.push(o);return o};
   const N=t=>{nodes.push(t);return t};
   switch(def.type){
@@ -662,8 +665,12 @@ function buildEffect(def,deck){
     set=v=>{wam.pv=v;if(wam.node)wamFirstParam(wam.node,v)};
     cleanup=()=>{wam.dead=true;if(wam.inst){try{input.disconnect(wam.node);wam.node.disconnect()}catch(e){}wamDestroy(wam.inst)}closeWamGui(wam)};
   }
+  if(def.type==='vst'){
+    // plugin VST3/AU por el puente (puente-vst.js): mezcla dentro, con el original alineado a la misma latencia
+    if(window.FusionVST){vst=FusionVST.attach(def,deck,input,output);set=v=>vst.set(v);cleanup=()=>vst.stop()}else input.connect(output);
+  }
   onBpm();
-  return{input,output,set,onBpm,wam,insert:INSERT_TYPES.includes(def.type),stop(){cleanup();oscs.forEach(o=>{try{o.stop();o.disconnect()}catch(e){}});nodes.forEach(n=>{try{n.disconnect()}catch(e){}})}};
+  return{input,output,set,onBpm,wam,vst,insert:INSERT_TYPES.includes(def.type),stop(){cleanup();oscs.forEach(o=>{try{o.stop();o.disconnect()}catch(e){}});nodes.forEach(n=>{try{n.disconnect()}catch(e){}})}};
 }
 /* ---- plugins WAM 2.0 (WebAudioModules): el formato abierto de plugins de audio para la web ---- */
 let wamHost=null;
@@ -866,8 +873,12 @@ class Deck{
   fillFxSelect(){const s=this.ui.fxSel,cur=s.value;s.innerHTML=fxLib.map((f,i)=>`<option value="${i}">${esc(f.name)}</option>`).join('');if(cur!==''&&fxLib[cur])s.value=cur;else if(fxLib.length&&!this.fx)this.setFx(0)}
   setFx(i){const def=fxLib[i];if(!def)return;if(this.fx){try{this.fxIn.disconnect(this.fx.input)}catch(e){}this.fx.stop()}
     this.fx=buildEffect(def,this);this.fxIn.connect(this.fx.input);this.fx.output.connect(this.wet);this.fx.set(this.fxParam);this.applyFxMix();this.updateFxGui()}
-  updateFxGui(){const b=this.el.querySelector('.fxGui');if(!b)return;const w=this.fx&&this.fx.wam;b.hidden=!w;b.disabled=!(w&&w.inst);b.onclick=()=>openWamGui(w,`${w.def.name} · deck ${this.id}`)}
-  applyFxMix(){const a=this.fxOn&&this.fx?this.fxAmt:0,ins=this.fx&&this.fx.insert,t=ctx.currentTime;this.wet.gain.setTargetAtTime(a,t,.02);this.dry.gain.setTargetAtTime(ins?1-a:1,t,.02)}
+  updateFxGui(){const b=this.el.querySelector('.fxGui');if(!b)return;const w=this.fx&&(this.fx.wam||this.fx.vst);b.hidden=!w;b.disabled=!(w&&(w.inst||w.slot));
+    b.onclick=()=>this.fx.vst?this.fx.vst.gui(`${w.def.name} · deck ${this.id}`):openWamGui(w,`${w.def.name} · deck ${this.id}`)}
+  applyFxMix(){const a=this.fxOn&&this.fx?this.fxAmt:0,ins=this.fx&&this.fx.insert,t=ctx.currentTime;
+    // VST: el plugin mezcla dentro (seco y procesado con la misma latencia); el deck solo elige entre directo y plugin
+    if(this.fx&&this.fx.vst){const on=this.fxOn?1:0;this.fx.vst.setMix(this.fxAmt);this.wet.gain.setTargetAtTime(on,t,.02);this.dry.gain.setTargetAtTime(1-on,t,.02);return}
+    this.wet.gain.setTargetAtTime(a,t,.02);this.dry.gain.setTargetAtTime(ins?1-a:1,t,.02)}
   async load(track,force){
     if(!track)return false;
     if(this.playing&&!force&&settings.protect){
@@ -1778,5 +1789,6 @@ document.addEventListener('keydown',e=>{
 });
 </script>
 <script src="dvs.js"></script>
+<script src="puente-vst.js"></script>
 </body>
 </html>

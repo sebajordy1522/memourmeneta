@@ -1,0 +1,43 @@
+# Compila el Puente VST de FusiónDJ (dj/puente-vst) para Windows, macOS y Linux.
+# Los ejecutables quedan en la pestaña «Actions» → la ejecución → «Artifacts».
+name: Puente VST
+on:
+  workflow_dispatch:
+  push:
+    paths: ['dj/puente-vst/**', '.github/workflows/puente-vst.yml']
+jobs:
+  compilar:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, nombre: windows }
+          - { os: macos-latest,   nombre: macos }
+          - { os: ubuntu-24.04,   nombre: linux }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencias (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxext-dev libxcomposite-dev libfreetype-dev libfontconfig1-dev
+      - name: Configurar
+        working-directory: dj/puente-vst
+        shell: bash
+        run: |
+          EXTRA=""
+          if [ "$RUNNER_OS" = "macOS" ]; then EXTRA='-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64'; fi
+          cmake -B build -DCMAKE_BUILD_TYPE=Release $EXTRA
+      - name: Compilar
+        working-directory: dj/puente-vst
+        run: cmake --build build --config Release --parallel 4
+      - name: Empaquetar
+        working-directory: dj/puente-vst
+        shell: bash
+        run: |
+          mkdir -p salida
+          cp LEEME.md salida/
+          cp -R build/FusionVSTBridge_artefacts/Release/* salida/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FusionDJ-Puente-VST-${{ matrix.nombre }}
+          path: dj/puente-vst/salida
