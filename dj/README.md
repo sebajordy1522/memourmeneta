@@ -20,7 +20,7 @@ El análisis comparativo está en [ANALISIS.md](ANALISIS.md).
 - **Sugerencias:** puntúa BPM (con mitad/doble), compatibilidad armónica Camelot y energía, con modos para mantener, subir o bajar energía. Baja la nota de los temas ya tocados.
 - Sampler de 4 pads (bocina, sirena, láser, explosión, o tus propios sonidos con Mayús+clic).
 - Grabación de la mezcla a archivo.
-- La tonalidad real se recalcula al cambiar el tempo (sin key lock).
+- **Key lock (🔒):** cambia el tempo sin cambiar el tono. **Key shift** de ±6 semitonos y **KEY SYNC**, que busca el ajuste mínimo para que un tema case armónicamente con el otro deck. La tonalidad mostrada y las sugerencias tienen en cuenta el tempo, el key lock y el key shift.
 
 ## Formato de pack de efectos
 ```json
@@ -32,7 +32,7 @@ Tipos: `delay`, `reverb`, `flanger`, `phaser`, `autofilter`, `crush`, `dist`, `g
 Las rutas `ir` se resuelven respecto al `.json`. Al descargar por URL, el servidor tiene que permitir CORS.
 
 ## Hoja de ruta (siguiente fase)
-- Key lock / master tempo (time-stretch con AudioWorklet).
+- Key lock de mayor calidad para cambios grandes de tempo (más de ±16 %): vocoder de fase o la librería Rubber Band compilada a WebAssembly.
 - Stems (separar voz y batería) con un modelo de IA en ONNX/WebGPU.
 - Leer crates de Serato (`_Serato_/Subcrates/*.crate`) y cues/beatgrids de rekordbox.
 - Salida MIDI para encender los LED de los controladores; mapeos predefinidos de controladores populares.

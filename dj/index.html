@@ -49,6 +49,8 @@ canvas.zoom{height:90px}canvas.ov{height:34px;margin-top:4px;cursor:pointer}
 .vu i{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(to top,var(--ok),var(--warn) 75%,#ff4d4d);height:0}
 .fadrow{display:flex;gap:8px;justify-content:center}
 .pfl{padding:5px 0;font-weight:700}
+.kl.on{background:#13304a;border-color:var(--a);color:#bfeaff}
+.ks{min-width:26px;text-align:center;font-weight:700;font-variant-numeric:tabular-nums}
 .pfl.on{background:#4a3a10;border-color:var(--warn);color:var(--warn)}
 .hp{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:4px}
 .hp label{font-size:11px;color:var(--mut);display:flex;justify-content:space-between;align-items:center}
@@ -193,6 +195,7 @@ kbd{background:#232b3c;border-radius:3px;padding:0 4px;font-size:11px}
     <p><b>Jog:</b> mapea un CC relativo (valores 1–63 adelante, 65–127 atrás) o usa la rueda del ratón sobre el jog.</p>
     <p><b>Hot cues:</b> clic = crear/saltar · Mayús+clic = borrar.</p>
     <p><b>CUE:</b> parado = marca el punto · reproduciendo = vuelve al punto y para.</p>
+    <p><b>Key lock:</b> 🔒 mantiene el tono aunque cambies el tempo. <b>− / +</b> transporta por semitonos y <b>KEY SYNC</b> busca el ajuste mínimo para que case armónicamente con el otro deck (activa el key lock).</p>
     <p><b>Pre-escucha:</b> pulsa <b>🎧 CUE</b> en un canal para oírlo en los auriculares aunque su fader esté bajado. «Cue ↔ Master» mezcla lo que oyes. Elige el modo en «Salidas de audio».</p>
     <p><b>Teclado:</b> <kbd>Q</kbd>/<kbd>P</kbd> play A/B · <kbd>W</kbd>/<kbd>O</kbd> cue · <kbd>1-4</kbd> hot cues A · <kbd>7-0</kbd> hot cues B · <kbd>←</kbd>/<kbd>→</kbd> crossfader · <kbd>Z</kbd>/<kbd>M</kbd> sync A/B · <kbd>A</kbd>/<kbd>L</kbd> pre-escucha A/B.</p>
     <p><b>Sugerencias:</b> compara BPM (±8 %, admite mitad/doble), tonalidad con la rueda Camelot y energía. Los temas ya tocados se marcan y bajan.</p>
@@ -224,6 +227,47 @@ cueBus.connect(hpCue); limiter.connect(hpMst); hpCue.connect(hpLim); hpMst.conne
 mainOut.connect(ctx.destination);
 const resume=()=>{if(ctx.state!=='running')ctx.resume()};
 document.addEventListener('pointerdown',resume); document.addEventListener('keydown',resume);
+
+/* ================= KEY LOCK: desplazador de tono (AudioWorklet) ================= */
+const PS_WIN=2048, PS_SEARCH=256, PS_H=PS_WIN/2;
+// latencia (en muestras) del desplazador para una relación de tono p; debe coincidir con el worklet
+const psLatency=p=>Math.max(p*PS_WIN-PS_H,PS_SEARCH+p*PS_H)+4+(1-p)*PS_H;
+let pitchReady=false,pitchError='';
+// Desplazador de tono por granos con alineación por correlación (estilo WSOLA):
+// cada grano nuevo (ventana Hann, 50% de solape) busca en ±SEARCH muestras la posición
+// que mejor continúa la forma de onda del grano anterior, evitando cancelaciones y "phasing".
+const PS_CODE=`class FusionPitch extends AudioWorkletProcessor{
+  static get parameterDescriptors(){return[{name:'ratio',defaultValue:1,minValue:.5,maxValue:2,automationRate:'k-rate'}]}
+  constructor(o){super();const op=o.processorOptions||{};this.W=op.win||2048;this.H=this.W>>1;this.S=op.search||256;this.N=32768;this.M=this.N-1;
+    this.b0=new Float32Array(this.N);this.b1=new Float32Array(this.N);this.mo=new Float32Array(this.N);this.wc=0;this.t=0;
+    this.win=new Float32Array(this.W);for(let j=0;j<this.W;j++)this.win[j]=.5-.5*Math.cos(2*Math.PI*j/this.W);
+    this.gp=[0,0];this.ga=[this.W,this.W];this.cur=0}
+  newGrain(p){
+    const S=this.S,H=this.H,W=this.W,M=this.M,m=this.mo;
+    let start=this.wc-(Math.max(p*W-H,S+p*H)+4);
+    const o=this.cur;
+    if(this.ga[o]<W){let best=-1e30,bs=start;const op=this.gp[o],oa=this.ga[o];
+      for(let c=-S;c<=S;c+=2){const s=start+c;let num=0,en=1e-9;
+        for(let j=0;j<H;j+=4){const xo=m[Math.round(op+p*(oa+j))&M],xn=m[Math.round(s+p*j)&M];num+=xo*xn;en+=xn*xn}
+        const sc=num/Math.sqrt(en);if(sc>best){best=sc;bs=s}}
+      start=bs}
+    const k=1-o;this.gp[k]=start;this.ga[k]=0;this.cur=k}
+  process(ins,outs,params){
+    const inp=ins[0],out=outs[0],n=out[0].length,p=params.ratio[0],M=this.M,W=this.W,b0=this.b0,b1=this.b1;
+    for(let i=0;i<n;i++){
+      const l=inp[0]?inp[0][i]:0,r=inp[1]?inp[1][i]:l,w=this.wc&M;b0[w]=l;b1[w]=r;this.mo[w]=l+r;this.wc++;
+      if(this.t%this.H===0)this.newGrain(p);this.t++;
+      let y0=0,y1=0;
+      for(let k=0;k<2;k++){const a=this.ga[k];if(a>=W)continue;const x=this.gp[k]+p*a,ix=Math.floor(x),f=x-ix,i0=ix&M,i1=(ix+1)&M,wv=this.win[a];
+        y0+=(b0[i0]+(b0[i1]-b0[i0])*f)*wv;y1+=(b1[i0]+(b1[i1]-b1[i0])*f)*wv;this.ga[k]=a+1}
+      out[0][i]=y0;if(out[1])out[1][i]=y1;
+    }
+    return true;
+  }
+}
+registerProcessor('fusion-pitch',FusionPitch);`;
+if(ctx.audioWorklet){ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([PS_CODE],{type:'application/javascript'}))).then(()=>pitchReady=true).catch(e=>{pitchError='Key lock no disponible en este navegador ('+e.message+')';console.warn(e)})}
+else pitchError='Key lock no disponible: el navegador no soporta AudioWorklet';
 
 /* ================= KEY / CAMELOT ================= */
 const NOTES=['C','C#','D','Eb','E','F','F#','G','Ab','A','Bb','B'];
@@ -395,6 +439,8 @@ class Deck{
     this.trim=g();this.low=ctx.createBiquadFilter();this.mid=ctx.createBiquadFilter();this.high=ctx.createBiquadFilter();this.filt=ctx.createBiquadFilter();
     this.low.type='lowshelf';this.low.frequency.value=250;this.mid.type='peaking';this.mid.frequency.value=1000;this.mid.Q.value=.8;this.high.type='highshelf';this.high.frequency.value=4000;
     this.filt.type='allpass';this.fxIn=g();this.dry=g();this.wet=g();this.wet.gain.value=0;this.post=g();this.fader=g();this.xf=g();this.an=ctx.createAnalyser();this.an.fftSize=1024;
+    this.keylock=false;this.keyShift=0;this.ps=null;this.psOn=false;
+    this.head=g();this.head.connect(this.trim);
     this.trim.connect(this.low);this.low.connect(this.mid);this.mid.connect(this.high);this.high.connect(this.filt);this.filt.connect(this.fxIn);
     this.fxIn.connect(this.dry);this.dry.connect(this.post);this.wet.connect(this.post);this.post.connect(this.an);this.post.connect(this.fader);this.fader.connect(this.xf);this.xf.connect(masterGain);
     this.pflG=g();this.pflG.gain.value=0;this.pflOn=false;this.post.connect(this.pflG);this.pflG.connect(cueBus);
@@ -420,6 +466,9 @@ class Deck{
         <span class="muted" style="margin-left:8px">Loop</span>${[1,2,4,8].map(b=>`<button class="lp" data-b="${b}" data-ctl="${d}.loop${b}">${b}</button>`).join('')}</div>
       <div class="tempo"><span class="muted">Tempo</span><input type="range" class="tempoS" min="-100" max="100" value="0" data-ctl="${d}.tempo">
         <select class="rng"><option value="0.08">±8%</option><option value="0.16">±16%</option><option value="0.5">±50%</option></select><button class="rst">0</button></div>
+      <div class="row"><button class="kl" data-ctl="${d}.keylock" title="Cambia el tempo sin cambiar el tono">🔒 KEY LOCK</button>
+        <span class="muted" style="margin-left:6px">Tono</span><button data-ctl="${d}.key.down">−</button><span class="ks">0</span><button data-ctl="${d}.key.up">+</button>
+        <button data-ctl="${d}.key.reset" title="Volver al tono original">0</button><button data-ctl="${d}.key.sync" title="Ajusta el tono para que case armónicamente con el otro deck">KEY SYNC</button></div>
       <div class="fx row"><strong>FX</strong><select class="fxSel" style="max-width:150px"></select><button data-ctl="${d}.fx.on" class="fxOn">ON</button><button data-ctl="${d}.fx.next" title="Siguiente efecto">⟳</button>
         <label>Mezcla<input type="range" class="fxAmt" min="0" max="100" value="50" data-ctl="${d}.fx.amt"></label>
         <label>Parámetro<input type="range" class="fxPar" min="0" max="100" value="50" data-ctl="${d}.fx.param"></label></div>`;
@@ -434,6 +483,12 @@ class Deck{
     this.ui.tempo.oninput=()=>this.setRate(1+this.ui.tempo.value/100*this.range);
     q('.rng').onchange=e=>{this.range=+e.target.value;this.setRate(1+this.ui.tempo.value/100*this.range)};
     q('.rst').onclick=()=>{this.ui.tempo.value=0;this.setRate(1)};
+    this.ui.kl=q('.kl');this.ui.ks=q('.ks');
+    this.ui.kl.onclick=()=>this.setKeylock(!this.keylock);
+    q(`[data-ctl="${d}.key.up"]`).onclick=()=>this.setKeyShift(this.keyShift+1);
+    q(`[data-ctl="${d}.key.down"]`).onclick=()=>this.setKeyShift(this.keyShift-1);
+    q(`[data-ctl="${d}.key.reset"]`).onclick=()=>this.setKeyShift(0);
+    q(`[data-ctl="${d}.key.sync"]`).onclick=()=>this.keySync();
     const jog=q('.jog');jog.addEventListener('wheel',e=>{e.preventDefault();this.nudge(e.deltaY>0?1:-1)},{passive:false});
     this.ui.ov.onclick=e=>{if(!this.buffer)return;const r=this.ui.ov.getBoundingClientRect();this.seek((e.clientX-r.left)/r.width*this.buffer.duration)};
     this.ui.fxSel.onchange=()=>this.setFx(+this.ui.fxSel.value);
@@ -471,6 +526,7 @@ class Deck{
       const buf=await ctx.decodeAudioData(await track.file.arrayBuffer());
       this.buffer=buf;this.track=track;this.offset=0;this.loop=null;this.ui.lp.forEach(b=>b.classList.remove('on'));
       const r=detectBpm(buf,track.bpm);this.bpm=r.bpm;this.grid=r.grid;if(!track.bpm)track.bpm=r.bpm;
+      this.keyShift=0;this.ui.ks.textContent='0';this.updateShifter();
       this.cuePoint=r.grid;this.cues=cueStore[track.id]||(cueStore[track.id]=[null,null,null,null]);
       this.peaks=computePeaks(buf);this.drawOverview();
       this.ui.ttl.textContent=(track.artist?track.artist+' – ':'')+track.title;this.ui.dur.textContent=fmt(buf.duration);
@@ -482,7 +538,7 @@ class Deck{
     if(this.offset>=this.buffer.duration-.05)this.offset=0;
     const s=ctx.createBufferSource();s.buffer=this.buffer;s.playbackRate.value=this.rate;
     if(this.loop){s.loop=true;s.loopStart=this.loop.start;s.loopEnd=this.loop.end}
-    s.connect(this.trim);s.start(0,this.offset);this.src=s;this.startedAt=ctx.currentTime;this.playing=true;
+    s.connect(this.head);s.start(0,this.offset);this.src=s;this.startedAt=ctx.currentTime;this.playing=true;
     const tok=++this.token;s.onended=()=>{if(tok===this.token&&this.playing){this.playing=false;this.offset=this.buffer.duration;this.ui.play.classList.remove('on')}};
     this.ui.play.classList.add('on');lastLoaded=this;
     if(this.track&&!played.includes(this.track.id)){played.push(this.track.id);renderLib()}
@@ -505,7 +561,7 @@ class Deck{
     this.ui.lp.forEach(b=>b.classList.toggle('on',+b.dataset.b===beats));
   }
   clearLoop(){if(!this.loop)return;this.rebase();this.loop=null;if(this.src)this.src.loop=false;this.ui.lp.forEach(b=>b.classList.remove('on'))}
-  setRate(r){this.endBend();this.rebase();this.rate=r;if(this.src)this.src.playbackRate.setTargetAtTime(r,ctx.currentTime,.01);this.updateInfo();this.fx&&this.fx.onBpm()}
+  setRate(r){this.endBend();this.rebase();this.rate=r;if(this.src)this.src.playbackRate.setTargetAtTime(r,ctx.currentTime,.01);this.updateRatio();this.updateInfo();this.fx&&this.fx.onBpm()}
   nudge(dir){
     if(!this.buffer)return;
     if(!this.playing||!this.src){this.offset=clamp(this.offset+dir*.02,0,this.buffer.duration);return}
@@ -523,13 +579,37 @@ class Deck{
     let target=o.effBpm(),mine=this.bpm;if(target/mine>1.5)mine*=2;else if(mine/target>1.5)mine/=2;
     const r=target/mine;this.range=Math.max(this.range,Math.abs(r-1)>.08?(Math.abs(r-1)>.16?.5:.16):.08);this.el.querySelector('.rng').value=String(this.range);
     this.ui.tempo.value=Math.round((r-1)/this.range*100);this.setRate(r);
-    if(o.playing&&this.playing){const ob=60/o.bpm,mb=60/mine;const po=((o.position-o.grid)/ob%1+1)%1,pm=((this.position-this.grid)/mb%1+1)%1;let dlt=po-pm;if(dlt>.5)dlt--;if(dlt<-.5)dlt++;this.seek(this.position+dlt*mb)}
+    if(o.playing&&this.playing){const ob=60/o.bpm,mb=60/mine;const po=((o.audPos()-o.grid)/ob%1+1)%1,pm=((this.audPos()-this.grid)/mb%1+1)%1;let dlt=po-pm;if(dlt>.5)dlt--;if(dlt<-.5)dlt++;this.seek(this.position+dlt*mb)}
     toast(`Deck ${this.id} sincronizado a ${target.toFixed(1)} BPM`);
+  }
+  semis(){return(this.keylock?0:Math.round(12*Math.log2(this.rate)))+this.keyShift}
+  latency(){return this.psOn?psLatency(this.ratio||1)/ctx.sampleRate:0}
+  audPos(){return this.position-this.latency()*this.rate}
+  updateRatio(){if(!this.ps)return;this.ratio=clamp(Math.pow(2,this.keyShift/12)*(this.keylock?1/this.rate:1),.5,2);this.ps.parameters.get('ratio').setTargetAtTime(this.ratio,ctx.currentTime,.01)}
+  updateShifter(){
+    const need=this.keylock||this.keyShift!==0;
+    if(need&&!this.ps){
+      if(!pitchReady){this.keylock=false;this.keyShift=0;this.ui.kl.classList.remove('on');this.ui.ks.textContent='0';toast(pitchError||'El motor de key lock aún se está cargando, prueba en un segundo');return false}
+      this.ps=new AudioWorkletNode(ctx,'fusion-pitch',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],processorOptions:{win:PS_WIN,search:PS_SEARCH}});
+    }
+    if(need&&!this.psOn){this.head.disconnect();this.head.connect(this.ps);this.ps.connect(this.trim);this.psOn=true}
+    else if(!need&&this.psOn){this.head.disconnect();this.ps.disconnect();this.head.connect(this.trim);this.psOn=false}
+    this.updateRatio();return true;
+  }
+  setKeylock(on){this.keylock=on;if(!this.updateShifter())return;this.ui.kl.classList.toggle('on',this.keylock);this.updateInfo();renderSuggestions()}
+  setKeyShift(n){this.keyShift=clamp(n,-6,6);if(!this.updateShifter())return;this.ui.ks.textContent=(this.keyShift>0?'+':'')+this.keyShift;this.updateInfo();renderSuggestions()}
+  keySync(){
+    const o=decks.find(x=>x!==this);if(!o||!o.track||!o.track.key||!this.track||!this.track.key)return toast('Hace falta la tonalidad de los dos decks');
+    if(!this.keylock){this.setKeylock(true);if(!this.keylock)return}
+    const target=shiftCamelot(o.track.key,o.semis());let best=null,rel=null;
+    for(const sh of[0,1,-1,2,-2,3,-3,4,-4,5,-5,6]){const r=keyRel(target,shiftCamelot(this.track.key,sh));if(r.s>=.85){best=sh;rel=r;break}}
+    if(best===null)return toast('No hay un ajuste armónico cercano');
+    this.setKeyShift(best);toast(`Deck ${this.id}: tono ${best>0?'+':''}${best} → ${shiftCamelot(this.track.key,best)} (${rel.t} con ${target})`);
   }
   updateInfo(){
     const pct=(this.rate-1)*100;this.ui.pct.textContent=(pct>=0?'+':'')+pct.toFixed(1)+'%';
     this.ui.bpm.textContent=this.bpm?this.effBpm().toFixed(1):'--';
-    const t=this.track;if(t&&t.key){const semis=Math.round(12*Math.log2(this.rate)),k=shiftCamelot(t.key,semis);this.ui.key.innerHTML=`<span class="key" style="background:${keyColor(k)}">${k}</span>${semis?` <small class="muted">(orig. ${t.key})</small>`:''}`}else this.ui.key.textContent='--';
+    const t=this.track;if(t&&t.key){const semis=this.semis(),k=shiftCamelot(t.key,semis);this.ui.key.innerHTML=`<span class="key" style="background:${keyColor(k)}">${k}</span>${semis?` <small class="muted">(orig. ${t.key})</small>`:''}`}else this.ui.key.textContent='--';
   }
   sizeCanvas(c){const dpr=devicePixelRatio||1,w=c.clientWidth*dpr,h=c.clientHeight*dpr;if(c.width!==w||c.height!==h){c.width=w;c.height=h;return true}return false}
   drawOverview(){
@@ -660,7 +740,7 @@ $('#sugMode').onchange=renderSuggestions;
 function refDeck(){const vol=d=>d.playing?d.fader.gain.value*d.xf.gain.value:-1;const p=decks.filter(d=>d.track).sort((a,b)=>vol(b)-vol(a));return p[0]&&p[0].playing?p[0]:(lastLoaded&&lastLoaded.track?lastLoaded:p[0])}
 function renderSuggestions(){
   const d=refDeck(),box=$('#sugList');if(!d||!d.track){$('#sugRef').textContent='Carga un tema en un deck para recibir sugerencias.';box.innerHTML='';return}
-  const rt=d.track,rb=d.bpm?d.effBpm():rt.bpm,semis=Math.round(12*Math.log2(d.rate)),rk=shiftCamelot(rt.key,semis),mode=$('#sugMode').value,re=rt.energy;
+  const rt=d.track,rb=d.bpm?d.effBpm():rt.bpm,semis=d.semis(),rk=shiftCamelot(rt.key,semis),mode=$('#sugMode').value,re=rt.energy;
   $('#sugRef').innerHTML=`Referencia: deck <b>${d.id}</b> · ${esc(rt.title)} · ${rb?rb.toFixed(1):'?'} BPM · ${rk?`<span class="key" style="background:${keyColor(rk)}">${rk}</span>`:'?'}`;
   const inDecks=decks.map(x=>x.track&&x.track.id);
   const list=library.filter(t=>!inDecks.includes(t.id)&&t.bpm).map(t=>{

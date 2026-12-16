@@ -80,7 +80,7 @@ Las funciones y precios cambian entre versiones; esto refleja el panorama genera
 | Grabar la mezcla | ✅ | ✅ | ✅ | ✅ |
 | Sampler | ✅ | ✅ | ✅ | ✅ 4 pads |
 | Stems | ✅ | ✅ | ✅ | ❌ (hoja de ruta) |
-| Key lock / Master tempo | ✅ | ✅ | ✅ | ❌ (muestra la tonalidad real al cambiar el tempo) |
+| Key lock / Master tempo | ✅ | ✅ | ✅ | ✅ + key shift y KEY SYNC |
 | Precio | Gratis/pago | Gratis/suscripción | Gratis/pago | Gratis, en el navegador |
 
 ---
@@ -96,4 +96,4 @@ Las funciones y precios cambian entre versiones; esto refleja el panorama genera
 
 - **No se copia código ni recursos** de esos programas (son software propietario). Se replican *ideas* y se leen **formatos de exportación** del propio usuario.
 - Los **plugins VST/AU** no pueden cargarse en un navegador. Para eso haría falta una versión de escritorio (por ejemplo con JUCE en C++). El prototipo usa un formato abierto de packs (JSON + archivos de reverb .wav).
-- Stems y key lock son la siguiente fase (ver README).
+- Los stems son la siguiente fase (ver README).
