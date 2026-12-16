@@ -254,6 +254,7 @@ kbd{background:#232b3c;border-radius:3px;padding:0 4px;font-size:11px}
     <p><b>MIDI:</b> pulsa «Conectar MIDI». Se conectan <i>todos</i> los controladores a la vez (Chrome/Edge/Opera).</p>
     <p><b>Mapeos listos:</b> Pioneer DDJ-400, DDJ-FLX4, DDJ-SB2 y DDJ-SB3 · Numark Mixtrack Pro 3, Mixtrack Pro FX, Mixtrack Platinum FX y Party Mix · Hercules DJControl Inpulse 200, 300 y 500 y Starlight · Denon DJ MC4000 y MC7000. Con «🎛️ Automático» se reconocen solos al conectarlos. Lo que asignes con MIDI Learn tiene prioridad sobre el mapeo listo.</p>
     <p><b>MIDI Learn:</b> activa «MIDI Learn», haz clic en cualquier control con borde punteado y mueve el knob/botón del controlador. Repite. Vuelve a pulsar «MIDI Learn» para salir. El mapeo se guarda solo y se puede exportar para compartir.</p>
+    <p><b>Key lock Auto / Normal / HQ:</b> «Normal» mantiene la pegada de la batería y va muy bien en cambios pequeños. «HQ» (vocoder de fase) deja voces y melodías mucho más limpias en cambios grandes de tempo, a cambio de suavizar un poco los golpes. «Auto» usa HQ cuando eliges un rango de tempo de ±16% o ±50%.</p>
     <p><b>Jog:</b> mapea un CC relativo (valores 1–63 adelante, 65–127 atrás) o usa la rueda del ratón sobre el jog.</p>
     <p><b>Scratch:</b> con <b>VINYL</b> encendido, toca la parte de arriba del jog de tu controlador y gíralo (o arrastra el JOG de la pantalla con el ratón): el tema se mueve como un disco, también hacia atrás. Al soltar, sigue sonando desde ahí. Sin VINYL, el jog solo empuja el tema (pitch bend).</p>
     <p><b>Hot cues:</b> clic = crear/saltar · Mayús+clic = borrar.</p>
@@ -313,6 +314,7 @@ document.addEventListener('pointerdown',resume); document.addEventListener('keyd
 const PS_WIN=2048, PS_SEARCH=256, PS_H=PS_WIN/2;
 // latencia (en muestras) del desplazador para una relación de tono p; debe coincidir con el worklet
 const psLatency=p=>Math.max(p*PS_WIN-PS_H,PS_SEARCH+p*PS_H)+4+(1-p)*PS_H;
+const PS_HQ_LAT=4096; // vocoder de fase: retraso medido de punta a punta (= N)
 let pitchReady=false,pitchError='';
 // Desplazador de tono por granos con alineación por correlación (estilo WSOLA):
 // cada grano nuevo (ventana Hann, 50% de solape) busca en ±SEARCH muestras la posición
@@ -346,7 +348,53 @@ const PS_CODE=`class FusionPitch extends AudioWorkletProcessor{
     return true;
   }
 }
-registerProcessor('fusion-pitch',FusionPitch);`;
+registerProcessor('fusion-pitch',FusionPitch);
+// Alta calidad: vocoder de fase (STFT 4096, solape 4) con bloqueo de fase en los picos (Laroche-Dolson).
+// Mejor para cambios grandes de tempo; latencia fija de 4096 muestras (~93 ms, SYNC la compensa).
+class FusionPitchHQ extends AudioWorkletProcessor{
+  static get parameterDescriptors(){return[{name:'ratio',defaultValue:1,minValue:.5,maxValue:2,automationRate:'k-rate'}]}
+  constructor(){super();const N=4096,O=4,H=N/O;this.N=N;this.O=O;this.H=H;this.L=N-H;this.rover=this.L;
+    this.win=new Float64Array(N);for(let i=0;i<N;i++)this.win[i]=.5-.5*Math.cos(2*Math.PI*i/N);
+    this.rev=new Uint32Array(N);for(let i=0,b=Math.log2(N);i<N;i++){let r=0;for(let k=0;k<b;k++)r|=((i>>k)&1)<<(b-1-k);this.rev[i]=r}
+    this.cs=new Float64Array(N/2);this.sn=new Float64Array(N/2);for(let i=0;i<N/2;i++){this.cs[i]=Math.cos(2*Math.PI*i/N);this.sn[i]=-Math.sin(2*Math.PI*i/N)}
+    const K=N/2+1;this.ch=[0,1].map(i=>({rv:this.L+i*(H>>1),inF:new Float64Array(N),outF:new Float64Array(N),acc:new Float64Array(2*N),last:new Float64Array(K),sum:new Float64Array(K)}));
+    this.re=new Float64Array(N);this.im=new Float64Array(N);this.mag=new Float64Array(K);this.ph=new Float64Array(K);this.fr=new Float64Array(K);
+    this.sm=new Float64Array(K);this.sf=new Float64Array(K);this.src=new Int32Array(K);this.dph=new Float64Array(K)}
+  fft(re,im,inv){const N=this.N,rv=this.rev;
+    for(let i=0;i<N;i++){const j=rv[i];if(j>i){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+    for(let len=2;len<=N;len<<=1){const h=len>>1,st=N/len;
+      for(let i=0;i<N;i+=len)for(let j=0;j<h;j++){const wr=this.cs[j*st],wi=inv?-this.sn[j*st]:this.sn[j*st],a=i+j,b=a+h;
+        const xr=re[b]*wr-im[b]*wi,xi=re[b]*wi+im[b]*wr;re[b]=re[a]-xr;im[b]=im[a]-xi;re[a]+=xr;im[a]+=xi}}}
+  frame(c,p){
+    const N=this.N,H=this.H,O=this.O,K=N/2+1,re=this.re,im=this.im,w=this.win,mag=this.mag,ph=this.ph,fr=this.fr,sm=this.sm,sf=this.sf,src=this.src,dph=this.dph;
+    const exp=2*Math.PI*H/N,TP=2*Math.PI;
+    for(let i=0;i<N;i++){re[i]=c.inF[i]*w[i];im[i]=0}
+    this.fft(re,im,false);
+    for(let k=0;k<K;k++){const r=re[k],q=im[k];mag[k]=Math.hypot(r,q);const a=Math.atan2(q,r);let d=a-c.last[k];c.last[k]=a;ph[k]=a;
+      d-=k*exp;d-=TP*Math.round(d/TP);fr[k]=k+d*O/TP}
+    sm.fill(0);sf.fill(0);src.fill(-1);
+    for(let k=0;k<K;k++){const j=Math.round(k*p);if(j>=K)break;if(mag[k]>sm[j]){sf[j]=fr[k]*p;src[j]=k}sm[j]+=mag[k]}
+    // fase: cada bin acumula su avance; los que no son pico copian la relación de fase de su pico más cercano (bloqueo de fase)
+    const pkL=this.pkL||(this.pkL=new Int32Array(K)),pkR=this.pkR||(this.pkR=new Int32Array(K)),isP=this.isP||(this.isP=new Uint8Array(K));
+    for(let k=0;k<K;k++){c.sum[k]+=(sf[k]-k)*TP/O+k*exp;c.sum[k]-=TP*Math.round(c.sum[k]/TP);isP[k]=sm[k]>0&&(k===0||sm[k]>=sm[k-1])&&(k===K-1||sm[k]>sm[k+1])?1:0}
+    let last=-1;for(let k=0;k<K;k++){if(isP[k])last=k;pkL[k]=last}last=-1;for(let k=K-1;k>=0;k--){if(isP[k])last=k;pkR[k]=last}
+    for(let k=0;k<K;k++){if(sm[k]===0){re[k]=0;im[k]=0;continue}let a=c.sum[k];
+      if(!isP[k]){const l=pkL[k],r=pkR[k],q=l<0?r:r<0?l:(k-l<=r-k?l:r);if(q>=0&&src[q]>=0&&src[k]>=0)a=c.sum[q]+(ph[src[k]]-ph[src[q]])+Math.PI*((k-q)-(src[k]-src[q]))}
+      re[k]=sm[k]*Math.cos(a);im[k]=sm[k]*Math.sin(a)}
+    for(let k=1;k<N/2;k++){re[N-k]=re[k];im[N-k]=-im[k]}
+    this.fft(re,im,true);
+    const g=2/(N*O*.375);for(let i=0;i<N;i++)c.acc[i]+=w[i]*re[i]*g/2;
+    for(let i=0;i<H;i++)c.outF[i]=c.acc[i];c.acc.copyWithin(0,H,2*N);c.acc.fill(0,2*N-H);c.inF.copyWithin(0,H,N)}
+  process(ins,outs,params){
+    const inp=ins[0],out=outs[0],n=out[0].length,p=params.ratio[0],L=this.L;
+    // los dos canales calculan su FFT desfasados medio salto: el trabajo no coincide en el mismo bloque de audio
+    const c0=this.ch[0],c1=this.ch[1];
+    for(let i=0;i<n;i++){const l=inp[0]?inp[0][i]:0,r=inp[1]?inp[1][i]:l;
+      c0.inF[c0.rv]=l;out[0][i]=c0.outF[c0.rv-L];if(++c0.rv>=this.N){c0.rv=L;this.frame(c0,p)}
+      c1.inF[c1.rv]=r;const y=c1.outF[c1.rv-L];if(out[1])out[1][i]=y;if(++c1.rv>=this.N){c1.rv=L;this.frame(c1,p)}}
+    return true}
+}
+registerProcessor('fusion-pitch-hq',FusionPitchHQ);`;
 if(ctx.audioWorklet){ctx.audioWorklet.addModule(URL.createObjectURL(new Blob([PS_CODE],{type:'application/javascript'}))).then(()=>pitchReady=true).catch(e=>{pitchError='Key lock no disponible en este navegador ('+e.message+')';console.warn(e)})}
 else pitchError='Key lock no disponible: el navegador no soporta AudioWorklet';
 
@@ -635,7 +683,7 @@ class Deck{
         <select class="rng adv"><option value="0.08">±8%</option><option value="0.16">±16%</option><option value="0.5">±50%</option></select><button class="rst">0</button></div>
       <div class="row adv"><button class="kl" data-ctl="${d}.keylock" title="Cambia el tempo sin cambiar el tono">🔒 KEY LOCK</button>
         <span class="muted" style="margin-left:6px">Tono</span><button data-ctl="${d}.key.down">−</button><span class="ks">0</span><button data-ctl="${d}.key.up">+</button>
-        <button data-ctl="${d}.key.reset" title="Volver al tono original">0</button><button data-ctl="${d}.key.sync" title="Ajusta el tono para que case armónicamente con el otro deck">KEY SYNC</button></div>
+        <button data-ctl="${d}.key.reset" title="Volver al tono original">0</button><select class="klm" title="Motor del key lock · Auto: alta calidad cuando el rango de tempo es ±16% o más · Normal: el mejor para batería y cambios pequeños · HQ: el más limpio para voces y melodías"><option value="auto">Auto</option><option value="normal">Normal</option><option value="hq">HQ</option></select><button data-ctl="${d}.key.sync" title="Ajusta el tono para que case armónicamente con el otro deck">KEY SYNC</button></div>
       <div class="fx row"><strong>FX</strong><select class="fxSel" style="max-width:150px"></select><button data-ctl="${d}.fx.on" class="fxOn">ON</button><button data-ctl="${d}.fx.next" title="Siguiente efecto">⟳</button>
         <label>Mezcla<input type="range" class="fxAmt" min="0" max="100" value="50" data-ctl="${d}.fx.amt"></label>
         <label class="adv">Parámetro<input type="range" class="fxPar" min="0" max="100" value="50" data-ctl="${d}.fx.param"></label></div>`;
@@ -648,7 +696,10 @@ class Deck{
     this.ui.hc.forEach((b,i)=>b.onclick=e=>this.hotcue(i,e.shiftKey));
     this.ui.lp.forEach(b=>b.onclick=()=>this.toggleLoop(+b.dataset.b));
     this.ui.tempo.oninput=()=>this.setRate(1+this.ui.tempo.value/100*this.range);
-    q('.rng').onchange=e=>{this.range=+e.target.value;this.setRate(1+this.ui.tempo.value/100*this.range)};
+    q('.rng').onchange=e=>{this.range=+e.target.value;this.setRate(1+this.ui.tempo.value/100*this.range);this.updateShifter()};
+    this.klMode=localStorage.getItem('fusiondj.klMode'+d)||'auto';q('.klm').value=this.klMode;
+    q('.klm').onchange=e=>{this.klMode=e.target.value;try{localStorage.setItem('fusiondj.klMode'+d,this.klMode)}catch(_){}this.updateShifter();
+      if(this.psOn)toast(`Deck ${d}: key lock ${this.psType==='hq'?'alta calidad (HQ)':'normal'}`)};
     q('.rst').onclick=()=>{this.ui.tempo.value=0;this.setRate(1)};
     this.ui.kl=q('.kl');this.ui.ks=q('.ks');
     this.ui.kl.onclick=()=>this.setKeylock(!this.keylock);
@@ -884,23 +935,32 @@ class Deck{
   sync(){
     const o=decks.find(x=>x!==this);if(!o||!o.bpm||!this.bpm)return toast('Hace falta BPM en los dos decks');
     let target=o.effBpm(),mine=this.bpm;if(target/mine>1.5)mine*=2;else if(mine/target>1.5)mine/=2;
-    const r=target/mine;this.range=Math.max(this.range,Math.abs(r-1)>.08?(Math.abs(r-1)>.16?.5:.16):.08);this.el.querySelector('.rng').value=String(this.range);
+    const r=target/mine;this.range=Math.max(this.range,Math.abs(r-1)>.08?(Math.abs(r-1)>.16?.5:.16):.08);this.el.querySelector('.rng').value=String(this.range);this.updateShifter();
     this.ui.tempo.value=Math.round((r-1)/this.range*100);this.setRate(r);
     if(o.playing&&this.playing){const ob=60/o.bpm,mb=60/mine;const po=((o.audPos()-o.grid)/ob%1+1)%1,pm=((this.audPos()-this.grid)/mb%1+1)%1;let dlt=po-pm;if(dlt>.5)dlt--;if(dlt<-.5)dlt++;this.seek(this.position+dlt*mb)}
     toast(`Deck ${this.id} sincronizado a ${target.toFixed(1)} BPM`);
   }
   semis(){return(this.keylock?0:Math.round(12*Math.log2(this.rate)))+this.keyShift}
-  latency(){return this.psOn?psLatency(this.ratio||1)/ctx.sampleRate:0}
+  latency(){return this.psOn?(this.psType==='hq'?PS_HQ_LAT:psLatency(this.ratio||1))/ctx.sampleRate:0}
+  psWant(){return this.klMode==='hq'||(this.klMode!=='normal'&&this.range>.08)?'hq':'normal'}
   audPos(){return this.position-this.latency()*this.rate}
   updateRatio(){if(!this.ps)return;this.ratio=clamp(Math.pow(2,this.keyShift/12)*(this.keylock?1/this.rate:1),.5,2);this.ps.parameters.get('ratio').setTargetAtTime(this.ratio,ctx.currentTime,.01)}
   updateShifter(){
     const need=this.keylock||this.keyShift!==0;
-    if(need&&!this.ps){
-      if(!pitchReady){this.keylock=false;this.keyShift=0;this.ui.kl.classList.remove('on');this.ui.ks.textContent='0';toast(pitchError||'El motor de key lock aún se está cargando, prueba en un segundo');return false}
-      this.ps=new AudioWorkletNode(ctx,'fusion-pitch',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],processorOptions:{win:PS_WIN,search:PS_SEARCH}});
+    const type=this.psWant();
+    if(need&&(!this.ps||this.psType!==type)){
+      if(!pitchReady){if(this.ps)return true;this.keylock=false;this.keyShift=0;this.ui.kl.classList.remove('on');this.ui.ks.textContent='0';toast(pitchError||'El motor de key lock aún se está cargando, prueba en un segundo');return false}
+      const node=new AudioWorkletNode(ctx,type==='hq'?'fusion-pitch-hq':'fusion-pitch',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],processorOptions:{win:PS_WIN,search:PS_SEARCH}}),g=ctx.createGain();node.connect(g);
+      if(this.psOn){// cambio de motor sonando: el nuevo empieza a dar sonido tras su latencia; entonces fundido de 40 ms
+        const t=ctx.currentTime,old=this.ps,og=this.psG,t0=t+(type==='hq'?PS_HQ_LAT:psLatency(this.ratio||1))/ctx.sampleRate;node.parameters.get('ratio').value=this.ratio||1;
+        g.gain.setValueAtTime(0,t);g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(1,t0+.04);
+        og.gain.setValueAtTime(1,t0);og.gain.linearRampToValueAtTime(0,t0+.04);this.head.connect(node);g.connect(this.trim);
+        setTimeout(()=>{try{this.head.disconnect(old)}catch(e){}try{old.disconnect();og.disconnect()}catch(e){}},(t0-t)*1000+200)}
+      else if(this.ps){try{this.ps.disconnect();this.psG.disconnect()}catch(e){}}
+      this.ps=node;this.psG=g;this.psType=type;
     }
-    if(need&&!this.psOn){this.head.disconnect();this.head.connect(this.ps);this.ps.connect(this.trim);this.psOn=true}
-    else if(!need&&this.psOn){this.head.disconnect();this.ps.disconnect();this.head.connect(this.trim);this.psOn=false}
+    if(need&&!this.psOn){this.head.disconnect();this.head.connect(this.ps);this.psG.connect(this.trim);this.psOn=true}
+    else if(!need&&this.psOn){this.head.disconnect();this.psG.disconnect();this.head.connect(this.trim);this.psOn=false}
     this.updateRatio();return true;
   }
   setKeylock(on){this.keylock=on;if(!this.updateShifter())return;this.ui.kl.classList.toggle('on',this.keylock);this.updateInfo();renderSuggestions()}
