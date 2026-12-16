@@ -91,7 +91,8 @@
       }
     ],
     "dmg": {
-      "artifactName": "FusionDJ-${version}-mac.${ext}"
+      "artifactName": "FusionDJ-${version}-mac.${ext}",
+      "title": "FusionDJ ${version}"
     }
   },
   "repository": {

@@ -75,7 +75,8 @@ El instalador de Windows se crea en Windows y el de macOS en un Mac (`npm run di
 ## Stems (separar voz, batería, bajo y melodía)
 Cada deck tiene la fila **STEMS**: pulsa **Separar** y, en segundo plano, un modelo de IA (HTDemucs, licencia MIT) divide el tema en **VOZ**, **BATERÍA**, **BAJO** y **MELODÍA**. Luego puedes silenciar cada parte, o usar **ACAPELLA** (solo voz) e **INSTRUMENTAL** (sin voz). El cambio ocurre sin cortar la música.
 - Todo pasa **en tu ordenador**: la canción no se sube a ningún sitio.
-- La **primera vez** se descargan el motor (onnxruntime-web, de cdn.jsdelivr.net) y el modelo (**180 MB**, de huggingface.co). Quedan guardados en el navegador.
+- La **primera vez** se descargan el motor (onnxruntime-web, de cdn.jsdelivr.net) y el modelo (de huggingface.co). Quedan guardados en el navegador.
+- **Dos modelos**, en el selector junto a «Preparar motor»: **Completo** (HTDemucs, ~180 MB, lo mejor con GPU) y **Ligero** (el mismo HTDemucs cuantizado a 8 bits, ~84 MB, más rápido en CPU y casi igual de limpio). En **Auto** se usa el ligero en equipos sin GPU o con 4 GB de memoria o menos.
 - Tiempo: con **tarjeta gráfica (WebGPU)** es mucho más rápido; solo con procesador tarda unas **2–3 veces lo que dura el tema** (12 s de música ≈ 25–30 s). Mientras tanto puedes seguir mezclando.
 - **Stems al vuelo:** no hace falta esperar. Se separa por tramos de 15 s empezando **donde está sonando** (si mueves la aguja, salta a separar desde ahí), y cada tramo se puede usar en cuanto está listo (el deck muestra «Stems al vuelo · 40 % separado»). Lo que aún no está separado suena con la mezcla original, así que quitar la voz ahí todavía no tiene efecto. En Chrome y Edge cada tramo se escribe directamente en el audio que suena; en Safari y Firefox se cambia de búfer sin cortar (usa más memoria con temas largos).
 - Los stems de cada tema se guardan: la próxima vez se cargan al instante (en la biblioteca aparece 🎚️). **Separar todo** prepara la lista entera y **Borrar stems** libera espacio.
@@ -131,6 +132,5 @@ Tipos: `delay`, `reverb`, `flanger`, `phaser`, `autofilter`, `crush`, `dist`, `g
 Las rutas `ir` se resuelven respecto al `.json`. Al descargar por URL, el servidor tiene que permitir CORS.
 
 ## Hoja de ruta (siguiente fase)
-- Stems con un modelo más pequeño y rápido para equipos lentos.
 - Más mapeos listos.
 - Firmar los instaladores (Apple Developer y certificado de Windows) para que no salgan avisos y la actualización automática funcione también en Mac.

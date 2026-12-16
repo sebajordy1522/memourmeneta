@@ -1,11 +1,11 @@
 // Prueba de stems de FusiónDJ (separación con HTDemucs).
 // Uso:  cd dj && python3 servidor.py 8765 &   luego   node pruebas/prueba-stems.js
 // Variables opcionales: BASE (URL de la app), ORT_BASE y MODEL_URL (rutas locales para no descargar),
-// MEZCLA (archivo .wav de prueba de unos 12 s).
+// MEZCLA (archivo .wav de prueba de unos 12 s), MODEL_URL_LITE y CALIDAD (auto, completo o ligero: modelo de 8 bits).
 const {chromium}=require('playwright');
 const path=require('path');
 const BASE=process.env.BASE||'http://localhost:8765/';
-const CFG={chunk:+(process.env.TRAMO||4)};if(process.env.ORT_BASE)CFG.ortBase=process.env.ORT_BASE;if(process.env.MODEL_URL)CFG.modelUrl=process.env.MODEL_URL;
+const CFG={chunk:+(process.env.TRAMO||4)};if(process.env.ORT_BASE)CFG.ortBase=process.env.ORT_BASE;if(process.env.MODEL_URL)CFG.modelUrl=process.env.MODEL_URL;if(process.env.MODEL_URL_LITE)CFG.modelUrlLite=process.env.MODEL_URL_LITE;if(process.env.CALIDAD)CFG.calidad=process.env.CALIDAD;
 const MEZCLA=process.env.MEZCLA||path.join(__dirname,'archivos','mezcla-stems.wav');
 const results=[];const ok=(n,c,i='')=>results.push([c?'PASA':'FALLA',n,i]);
 (async()=>{
@@ -38,7 +38,9 @@ const results=[];const ok=(n,c,i='')=>results.push([c?'PASA':'FALLA',n,i]);
   const tSep=(Date.now()-t0)/1000;
   const tr=await ev(()=>{clearInterval(tr);return trace});
   let maxErr=0,swapSeen=false;const nTr=tr.length;for(let i=1;i<tr.length;i++){const dp=tr[i][0]-tr[i-1][0],dt=tr[i][1]-tr[i-1][1];if(tr[i][2]&&!tr[i-1][2])swapSeen=true;if(dt>0&&tr[i][3]&&tr[i-1][3]&&tr[i][0]<11.5)maxErr=Math.max(maxErr,Math.abs(dp-dt*.5))}
-  ok('Separa el tema en segundo plano',await ev(()=>decks[0].buffer.numberOfChannels)===8,`${tSep.toFixed(0)} s · ${await p.textContent('#stemEngine')}`);
+  const eng=await p.textContent('#stemEngine');
+  ok('Separa el tema en segundo plano',await ev(()=>decks[0].buffer.numberOfChannels)===8,`${tSep.toFixed(0)} s · ${eng}`);
+  if(process.env.CALIDAD)ok(`Usa el modelo pedido (${process.env.CALIDAD})`,eng.includes('modelo '+(process.env.CALIDAD==='ligero'?'ligero':'completo')),eng);
   ok('Cambio a stems sin cortar ni saltar la música',swapSeen&&maxErr<.03,`desvío máximo ${(maxErr*1000).toFixed(1)} ms`);
   const lt=await ev(()=>Math.max(0,...lt));ok('Interfaz fluida mientras separa',lt<120,`tarea más larga: ${lt.toFixed(0)} ms`);
   // ACAPELLA: debe quitar casi todo el bajo y el bombo (40–100 Hz)

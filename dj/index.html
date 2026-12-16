@@ -206,7 +206,8 @@ kbd{background:#232b3c;border-radius:3px;padding:0 4px;font-size:11px}
 <section class="panel" style="margin-top:10px" id="stemPanel">
   <div class="libtools"><strong>🎚️ Stems con IA: separar voz, batería, bajo y melodía</strong><span class="grow"></span>
     <span class="pill" id="stemEngine">Motor: sin cargar</span>
-    <button id="stemInit" title="Descarga el modelo HTDemucs (~180 MB) una sola vez; luego funciona sin internet">Preparar motor</button>
+    <select id="stemQ" title="Modelo de separación · Auto: el ligero en equipos sin GPU o con poca memoria · Completo: HTDemucs (~180 MB), lo mejor con GPU · Ligero: HTDemucs a 8 bits (~84 MB), más rápido en CPU y casi igual de limpio"><option value="auto">Modelo: auto</option><option value="completo">Completo</option><option value="ligero">Ligero (CPU)</option></select>
+    <button id="stemInit" title="Descarga el modelo una sola vez (≈84 MB el ligero, ≈180 MB el completo); luego funciona sin internet">Preparar motor</button>
     <button id="stemBatch" title="Separa en segundo plano todos los temas visibles en la biblioteca">Separar los temas de la lista</button>
     <label class="pill"><input type="checkbox" id="stemAuto"> Separar al cargar en un deck</label>
     <button id="stemClear" class="adv">Borrar stems guardados</button></div>
@@ -1652,7 +1653,10 @@ navigator.mediaDevices?.addEventListener?.('devicechange',listDevices);
 (function hpMeter(){const a=new Float32Array(hpAn.fftSize);hpAn.getFloatTimeDomainData(a);let pk=0;for(const v of a)if(Math.abs(v)>pk)pk=Math.abs(v);hpMeter.l=Math.max(pk,(hpMeter.l||0)*.9);$('#hpVu').style.width=clamp(hpMeter.l*100,0,100)+'%';requestAnimationFrame(hpMeter)})();
 
 /* ================= STEMS (HTDemucs con ONNX Runtime Web) ================= */
-const stemsCfg=Object.assign({ortBase:'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/',modelUrl:'https://huggingface.co/timcsy/demucs-web-onnx/resolve/main/htdemucs_embedded.onnx',auto:false},
+// modelos: el completo (HTDemucs, ~180 MB, mejor con GPU) y el ligero (el mismo HTDemucs cuantizado a 8 bits, ~84 MB,
+// más rápido en CPU y casi igual de limpio). «Auto» usa el ligero en equipos sin GPU o con poca memoria.
+const stemsCfg=Object.assign({ortBase:'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/',modelUrl:'https://huggingface.co/timcsy/demucs-web-onnx/resolve/main/htdemucs_embedded.onnx',
+  modelUrlLite:'https://huggingface.co/HRSadeghi/demucs-onnx/resolve/main/htdemucs_int8.onnx',calidad:'auto',auto:false},
   JSON.parse(localStorage.getItem('fusiondj.stemsCfg')||'{}'));
 const saveStemsCfg=()=>localStorage.setItem('fusiondj.stemsCfg',JSON.stringify(stemsCfg));
 function stemIcon(t){const st=stems.status[t.uid];if(!st)return'';if(st.st==='listo')return'<span title="Stems listos">🎚️ </span>';if(st.st==='error')return'<span title="Error al separar">⚠️ </span>';return`<span title="Separando stems">⏳${st.st==='separando'?Math.round((st.p||0)*100)+'% ':' '}</span>`}
@@ -1679,7 +1683,8 @@ const stems={
     if(this.ready)return this.ready;
     engineMsg('Motor: cargando…');
     this.ready=new Promise((res,rej)=>{this._res=res;this._rej=rej;
-      try{this.worker().postMessage({type:'init',ortBase:new URL(stemsCfg.ortBase,location.href).href,modelUrl:new URL(stemsCfg.modelUrl,location.href).href})}catch(e){rej(e)}});
+      try{const u=x=>new URL(x,location.href).href;this.worker().postMessage({type:'init',ortBase:u(stemsCfg.ortBase),modelUrl:u(stemsCfg.modelUrl),modelUrlLite:u(stemsCfg.modelUrlLite),calidad:stemsCfg.calidad,
+        lowMem:(navigator.deviceMemory||8)<=4||(navigator.hardwareConcurrency||8)<=4})}catch(e){rej(e)}});
     this.ready.catch(err=>{this.ready=null;engineMsg('Motor: no disponible · '+err.message)});
     return this.ready;
   },
@@ -1714,9 +1719,13 @@ const stems={
     decks.forEach(d=>{if(d.track&&d.track.uid===uid)d.onStemsPartial(nb,first)});
   },
   prio(track,pos,resend){const c=this.cur;if(c&&c.uid===track.uid&&c.job)this.worker().postMessage({type:'prio',job:c.job,start:pos,resend:!!resend})},
+  // otro modelo: se cierra el motor (los stems guardados siguen ahí) y se prepara el nuevo cuando haga falta
+  reset(){if(this.w){this.w.terminate();this.w=null}this.ready=null;this.device='';const cb=this.cb;this.cb={};Object.values(cb).forEach(f=>f({type:'error',msg:'motor reiniciado'}));
+    engineMsg(`Motor: sin cargar · modelo ${stemsCfg.calidad==='ligero'?'ligero':stemsCfg.calidad==='completo'?'completo':'automático'}`)},
   async pump(){
     if(this.busy)return;this.busy=true;
     while(this.queue.length){
+      if(this.restart){this.restart=false;this.reset()}
       const track=this.queue.shift(),uid=track.uid;
       try{
         const cachedB=await this.cached({uid},true).catch(()=>null);
@@ -1737,7 +1746,7 @@ const stems={
       }catch(err){console.warn(err);if(this.pbUid===uid){this.pb=null;this.pbUid=null;decks.forEach(d=>{if(d.track&&d.track.uid===uid&&d.stemPartial)d.dropPartial()})}this.setStatus(uid,'error');toast('No se pudieron separar los stems: '+err.message)}
       this.cur=null;
     }
-    this.busy=false;
+    this.busy=false;if(this.restart){this.restart=false;this.reset()}
   }
 };
 async function to44k(buf){
@@ -1745,6 +1754,10 @@ async function to44k(buf){
   const oc=new OfflineAudioContext(2,Math.ceil(buf.duration*44100),44100),s=oc.createBufferSource();s.buffer=buf;s.connect(oc.destination);s.start();return oc.startRendering();
 }
 function engineMsg(t,ok){const e=$('#stemEngine');e.textContent=t;e.classList.toggle('ok',!!ok)}
+$('#stemQ').value=stemsCfg.calidad;
+// cambiar de modelo: se reinicia el motor (si está separando algo, se espera a que acabe)
+$('#stemQ').onchange=e=>{stemsCfg.calidad=e.target.value;saveStemsCfg();
+  if(stems.busy){toast('El modelo nuevo se usará al terminar la separación en curso');stems.restart=true;return}stems.reset()};
 $('#stemInit').onclick=()=>{stems.init().catch(e=>toast('No se pudo preparar el motor: '+e.message))};
 $('#stemAuto').checked=!!stemsCfg.auto;$('#stemAuto').onchange=e=>{stemsCfg.auto=e.target.checked;saveStemsCfg()};
 $('#stemBatch').onclick=()=>{const l=filtered().filter(t=>{const st=stems.status[t.uid];return!st||st.st==='error'});if(!l.length)return toast('Todos los temas de la lista ya tienen stems (o están en cola)');l.forEach(t=>stems.request(t));toast(`${l.length} temas en cola para separar`)};

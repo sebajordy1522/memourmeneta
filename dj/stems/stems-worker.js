@@ -65,18 +65,22 @@ self.onmessage = async (e) => {
       ort.env.wasm.numThreads = threads;
       let gpu = false;
       if (m.useGpu !== false && navigator.gpu) { try { gpu = !!(await navigator.gpu.requestAdapter()); } catch (err) { gpu = false; } }
-      const model = await getModel(m.modelUrl);
+      // modelo ligero (8 bits, para CPU): si se pide, o en «auto» sin GPU o con poca memoria; con GPU, el completo
+      const lite = !!m.modelUrlLite && (m.calidad === 'ligero' || (m.calidad !== 'completo' && (!gpu || m.lowMem)));
+      if (lite) gpu = false;   // sus operaciones de 8 bits van mejor en la CPU
+      const model = await getModel(lite ? m.modelUrlLite : m.modelUrl);
+      const tag = lite ? ' · modelo ligero' : ' · modelo completo';
       post({ type: 'dl', done: true });
       const make = (eps) => new DemucsProcessor({ ort, sessionOptions: { executionProviders: eps },
         onProgress: (p) => post({ type: 'progress', id: current, p: Math.min(1, p.progress) }) });
       let device;
       try {
         proc = make(gpu ? ['webgpu', 'wasm'] : ['wasm']); await proc.loadModel(model.slice(0));
-        device = gpu ? 'GPU (WebGPU)' : 'CPU (' + threads + (threads > 1 ? ' hilos' : ' hilo') + ')';
+        device = (gpu ? 'GPU (WebGPU)' : 'CPU (' + threads + (threads > 1 ? ' hilos' : ' hilo') + ')') + tag;
       } catch (err) {
         if (!gpu) throw err;
         proc = make(['wasm']); await proc.loadModel(model);
-        device = 'CPU (' + threads + (threads > 1 ? ' hilos' : ' hilo') + ')';
+        device = 'CPU (' + threads + (threads > 1 ? ' hilos' : ' hilo') + ')' + tag;
       }
       post({ type: 'ready', device });
     } else if (m.type === 'prio') {
