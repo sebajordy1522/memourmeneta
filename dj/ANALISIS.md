@@ -100,5 +100,6 @@ Las funciones y precios cambian entre versiones; esto refleja el panorama genera
 ## 6. Límites legales y técnicos
 
 - **No se copia código ni recursos** de esos programas (son software propietario). Se replican *ideas* y se leen **formatos de exportación** del propio usuario.
-- Los **plugins VST/AU** no pueden cargarse en un navegador. Para eso haría falta una versión de escritorio (por ejemplo con JUCE en C++). El prototipo usa un formato abierto de packs (JSON + archivos de reverb .wav).
-- Los stems usan HTDemucs (código abierto, MIT) en el navegador. No son en tiempo real como en Serato o VirtualDJ: el tema se separa antes, en segundo plano, y se guarda.
+- Los **plugins VST/AU** no pueden cargarse en un navegador. Hay una versión de escritorio (Electron, carpeta `escritorio/`), pero cargar VST/AU necesitaría además un motor de audio nativo (JUCE en C++). Mientras tanto se usan packs abiertos (JSON + reverbs .wav) y plugins **WAM 2.0**, el estándar abierto de plugins para la web.
+- Los stems usan HTDemucs (código abierto, MIT) en el navegador. Se separan «al vuelo» por tramos desde donde suena el tema y se usan en cuanto cada tramo está listo; no es instantáneo como en Serato o VirtualDJ, pero no hay que esperar al tema entero. Quedan guardados para la próxima vez.
+- El **DVS** funciona en modo relativo (velocidad, sentido y scratch desde el vinilo de control Serato o Traktor); el modo absoluto, que lee la posición de la aguja, queda pendiente.
