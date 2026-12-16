@@ -65,6 +65,20 @@ jobs:
           codesign --verify --deep --strict --verbose=2 "$APP"
           codesign -dv "$APP" 2>&1 | grep -E 'Signature|flags|Format'
           lipo -archs "$APP/Contents/MacOS/"*
+      - name: Abrir la app y ver que no se cierra (Mac)
+        if: runner.os == 'macOS'
+        working-directory: dj/escritorio/dist
+        shell: bash
+        env: { FUSION_SIN_ACTUALIZAR: '1', ELECTRON_ENABLE_LOGGING: '1' }
+        run: |
+          APP=$(find . -maxdepth 2 -name '*.app' -path '*universal*' | head -1)
+          "$APP/Contents/MacOS/"* > salida.log 2>&1 & PID=$!
+          sleep 25
+          if kill -0 $PID 2>/dev/null; then echo "La app sigue abierta tras 25 s"; kill $PID; ok=1; else wait $PID; echo "La app se cerró (código $?)"; ok=0; fi
+          tail -n 80 salida.log
+          ls -t ~/Library/Logs/DiagnosticReports/ 2>/dev/null | head -3
+          f=$(ls -t ~/Library/Logs/DiagnosticReports/*.ips 2>/dev/null | head -1); [ -n "$f" ] && head -c 4000 "$f"
+          [ $ok = 1 ]
       - uses: actions/upload-artifact@v4
         with:
           name: FusionDJ-instalador-${{ matrix.sistema }}
