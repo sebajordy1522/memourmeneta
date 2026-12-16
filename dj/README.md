@@ -7,7 +7,7 @@ El análisis comparativo está en [ANALISIS.md](ANALISIS.md).
 1. Abre `dj/index.html` en **Chrome, Edge u Opera** (Web MIDI no funciona en Firefox ni Safari).
    Para que se cargue el pack de ejemplo y los stems vayan rápido, sírvelo con `python3 servidor.py` dentro de `dj/` y entra en `http://localhost:8000`.
 2. Arrastra tu música (MP3, WAV, FLAC…) o pulsa **+ Añadir música**. Se analizan BPM, tonalidad (Camelot) y energía **en tu ordenador**: no se sube nada.
-3. Opcional: **Importar rekordbox / VirtualDJ (XML)** para reutilizar sus BPM y tonalidades. Las etiquetas que Serato escribe en los MP3 se leen solas.
+3. Opcional: **Importar rekordbox / VirtualDJ (XML)** para reutilizar sus BPM y tonalidades. Las etiquetas que Serato escribe en los MP3, FLAC y M4A se leen solas.
 4. Si tienes auriculares, elige el modo en **Salidas de audio** y pulsa **🎧 CUE** en el canal que quieras preescuchar.
 5. Carga temas en los decks A y B y mezcla. El panel **¿Qué pongo ahora?** te propone los siguientes temas.
 
@@ -29,13 +29,14 @@ El análisis comparativo está en [ANALISIS.md](ANALISIS.md).
 
 **Biblioteca y sugerencias**
 - Analiza BPM, tonalidad (Camelot) y energía en segundo plano (*Web Worker*), sin subir nada a internet.
-- Importa de **rekordbox** (XML con colección y playlists), **Serato** (crates `.crate` y etiquetas BPM/tonalidad de los MP3) y **VirtualDJ** (`database.xml` y listas `.m3u`).
+- Importa de **rekordbox** (XML con colección y playlists), **Serato** (crates `.crate` y etiquetas BPM/tonalidad de los MP3, FLAC y M4A) y **VirtualDJ** (`database.xml` y listas `.m3u`).
 - Panel **¿Qué pongo ahora?**: BPM, armonía y energía, con modos para mantener, subir o bajar energía.
 - Exporta el historial de la sesión (setlist).
 
 **Controladores**
 - **MIDI universal:** todos los controladores a la vez, **MIDI Learn** en cualquier control, botones momentáneos, mapeos exportables.
-- **Hot cues y beatgrid importados:** trae los hot cues A-D (con nombre y color), el memory cue y la rejilla de beats de **rekordbox** (XML), **VirtualDJ** (`database.xml`) y **Serato** (guardados dentro de los MP3). Los temas con datos importados llevan 📍; si ya pusiste cues propios, se respetan. En algunos MP3 puede haber un desfase de unos milisegundos según el decodificador.
+- **Hot cues y beatgrid importados:** trae los hot cues A-D (con nombre y color), el memory cue y la rejilla de beats de **rekordbox** (XML), **VirtualDJ** (`database.xml`) y **Serato** (guardados dentro de los MP3, FLAC y M4A/AAC). Los temas con datos importados llevan 📍; si ya pusiste cues propios, se respetan.
+- **Loops guardados importados:** los loops de Serato (dentro del archivo), los hot loops y memory loops de rekordbox (XML) y los loops guardados de VirtualDJ (`database.xml`) aparecen en la fila «Loops guardados» del deck (hasta 8, con su nombre y color) y como una franja en la forma de onda. Un clic activa el loop (si estás fuera, salta a su inicio) y otro clic lo suelta. En rekordbox, el hot cue que era un hot loop también activa su loop. Se pueden asignar a un controlador con MIDI Learn. En algunos MP3 puede haber un desfase de unos milisegundos según el decodificador.
 - **Scratch:** con **VINYL** encendido, tocar el jog del controlador y girarlo mueve el tema como un disco (también hacia atrás); al soltar sigue sonando desde ahí. Con el ratón: arrastra el JOG de la pantalla. Cada mapeo listo conoce la resolución de su jog.
 - **Mapeos listos (se reconocen solos):** Pioneer DDJ-400, DDJ-FLX4, DDJ-SB2 y DDJ-SB3 · Native Instruments Traktor Kontrol X1 (MIDI) · Numark Mixtrack Pro 3, Mixtrack Pro FX, Mixtrack Platinum FX y Party Mix · Hercules DJControl Inpulse 200, 300 y 500 y Starlight · Denon DJ MC4000 y MC7000. Incluyen play, cue, sync, CUE de auriculares, cargar, volumen, EQ, filtro, tempo, jog (scratch y pitch bend), hot cues (y borrarlos con SHIFT), loops, sampler, navegador y crossfader. En los controladores con 8 pads, los pads 5-8 del modo HOT CUE hacen BRAKE, BACKSPIN, ECHO OUT y ROLL. El selector «🎛️» permite elegir el modelo a mano o desactivarlo; lo que asignes con MIDI Learn tiene prioridad. Los mapeos están en `controladores.js` (números MIDI tomados de los mapeos libres de [Mixxx](https://github.com/mixxxdj/mixxx)).
 - **Native Instruments Traktor Kontrol S2 MK1, S2 MK2, S2 MK3, S3, S4 MK2 y Z1 (HID, no MIDI):** pulsa «🎚️ Conectar Traktor» y elige la controladora; la próxima vez se conecta sola. Funciona en Chrome, Edge u Opera de computador (WebHID); Safari y los móviles no tienen WebHID. Cierra Traktor Pro antes, porque solo un programa puede usarla a la vez. Mapeo: play, cue, sync (SHIFT + SYNC = key lock), pads 1-4 = hot cues (SHIFT + pad = borrar), LOOP IN/OUT = loop de 4/8 tiempos (con SHIFT: 1/2), FLUX (MK2) o RESET (MK1) = VINYL, REMIX/SAMPLES = roll ¼ (con SHIFT: censura), CUE de auriculares, LOAD, volumen, EQ, ganancia, pitch, crossfader, mezcla de auriculares, volumen del sampler, encoder de navegación y la unidad FX 1 para el deck A y la 2 para el deck B. Jog: en la MK2 tocar arriba y girar = scratch (con VINYL), girar el borde = empujar el tema; en la MK1 se pisa el jog (sensor de presión, calibrado con los datos de fábrica del aparato). Las luces de botones y pads se encienden, los medidores VU del aparato muestran el nivel de cada deck y la luz SYNC queda encendida mientras los dos decks van al mismo tempo. En la S2 MK3 y la S3 los botones HOT CUE / SAMPLES cambian los pads: hot cues 1-4 y BRAKE, BACKSPIN, ECHO OUT y ROLL en 5-8, o el sampler. En la S3 y la S4 MK2 se usan los canales 1 y 2 (decks A y B). La Z1 es solo mezclador (ganancia, EQ, filtro, volumen, crossfader y auriculares). MIDI Learn también funciona con sus botones. El mapeo está en `controladores-hid.js` (posiciones de los bytes tomadas de los scripts HID de Mixxx).
@@ -76,7 +77,7 @@ Para tener MIDI de serie en Mac, usa **Chrome** o **Edge**. Otra opción a futur
 ## Pruebas
 `pruebas/prueba-general.js` comprueba 33 puntos: análisis, listas, protección, sync, loops, los 20 efectos, efectos de deck, key lock, auriculares, MIDI (con LED), vídeo y proyector, grabación, modo sencillo y Safari simulado.
 `pruebas/prueba-keylock.js` mide los dos motores de key lock (pureza, golpes, latencia, tono) y prueba Auto/Normal/HQ, el cambio sin cortes ni descuadre y SYNC (13 puntos).
-`pruebas/prueba-cues.js` comprueba la importación de hot cues, memory cue y beatgrid de los tres programas (13 puntos).
+`pruebas/prueba-cues.js` comprueba la importación de hot cues, loops guardados, memory cue y beatgrid de los tres programas, también de FLAC y M4A con datos de Serato (22 puntos).
 `pruebas/prueba-hid.js` simula seis Traktor por WebHID (35 puntos): S2 MK1, MK2 y MK3, S3, S4 MK2 y Z1, con medidores VU, luz SYNC y modo SAMPLES: reconexión automática, botones y luces, largo de los reportes, faders sin ruido, EQ, pitch, pads con SHIFT, jog (empujar y scratch, presión calibrada en la MK1), encoders, FX, MIDI Learn y uso junto a un controlador MIDI.
 
 `pruebas/prueba-controladores.js` comprueba los 15 mapeos MIDI listos y el scratch (31 puntos): reconocimiento por nombre, play, LED, jog, volumen, EQ, tempo, hot cues, navegador, crossfader, pads de efectos y prioridad de MIDI Learn.
@@ -97,6 +98,5 @@ Las rutas `ir` se resuelven respecto al `.json`. Al descargar por URL, el servid
 
 ## Hoja de ruta (siguiente fase)
 - Stems con un modelo más pequeño y rápido para equipos lentos.
-- Loops guardados de rekordbox/Serato y cues de Serato en FLAC/M4A (ahora solo MP3).
 - Más mapeos listos.
 - Versión de escritorio (JUCE o Electron) para cargar plugins **VST3/AU** de verdad.

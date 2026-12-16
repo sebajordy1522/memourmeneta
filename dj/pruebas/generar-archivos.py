@@ -35,10 +35,12 @@ open(os.path.join(D, 'rekordbox-cues.xml'), 'w').write('''<?xml version="1.0" en
 <POSITION_MARK Name="Drop" Type="0" Start="4.000" Num="0" Red="230" Green="40" Blue="40"/>
 <POSITION_MARK Name="Break" Type="0" Start="8.500" Num="1" Red="40" Green="200" Blue="40"/>
 <POSITION_MARK Name="Final" Type="0" Start="30.000" Num="5"/>
+<POSITION_MARK Name="Vocal" Type="4" Start="12.000" End="14.526" Num="2" Red="40" Green="40" Blue="230"/>
+<POSITION_MARK Name="Outro" Type="4" Start="40.000" End="45.053" Num="-1"/>
 </TRACK></COLLECTION><PLAYLISTS><NODE Type="0" Name="ROOT" Count="0"/></PLAYLISTS></DJ_PLAYLISTS>''')
 open(os.path.join(D, 'database.xml'), 'w').write('''<?xml version="1.0" encoding="UTF-8"?><VirtualDJ_Database Version="2023">
 <Song FilePath="C:\\\\Music\\\\Prueba - E menor 126.wav" FileSize="1"><Tags Author="Prueba" Title="E menor 126"/><Scan Bpm="0.476190" Key="Em"/>
-<Poi Pos="0.200" Type="beatgrid"/><Poi Name="Intro" Pos="3.300" Num="1" Type="cue"/><Poi Name="Subida" Pos="12.000" Num="3" Type="cue"/></Song></VirtualDJ_Database>''')
+<Poi Pos="0.200" Type="beatgrid"/><Poi Name="Intro" Pos="3.300" Num="1" Type="cue"/><Poi Name="Subida" Pos="12.000" Num="3" Type="cue"/><Poi Name="Bucle" Pos="20.000" Size="1.905" Type="loop"/></Song></VirtualDJ_Database>''')
 import base64
 mp3 = os.path.join(D, 'Serato - A menor 124.mp3')
 subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', os.path.join(D, 'Prueba - A menor 124.wav'), '-t', '30', '-id3v2_version', '0', '-write_id3v1', '0', '-b:a', '128k', mp3], check=True)
@@ -48,10 +50,46 @@ def geob(desc, payload): return frame('GEOB', b'\0application/octet-stream\0\0' 
 def cue(idx, ms, rgb, name):
     d = b'\0' + bytes([idx]) + struct.pack('>I', ms) + b'\0' + bytes(rgb) + b'\0\0' + name.encode() + b'\0'
     return b'CUE\0' + struct.pack('>I', len(d)) + d
-inner = b'\x01\x01' + cue(0, 2000, (0xcc, 0, 0), 'Verso') + cue(2, 6500, (0, 0x88, 0xcc), 'Estribillo') + b'\0'
-b64 = base64.b64encode(inner).rstrip(b'=')
-b64 = b'\n'.join(b64[i:i + 72] for i in range(0, len(b64), 72))
-grid = b'\x01\x00' + struct.pack('>I', 1) + struct.pack('>ff', 0.05, 124.0) + b'\0'
-frames = frame('TIT2', b'\x03A menor 124\0') + frame('TPE1', b'\x03Serato\0') + geob('Serato Markers2', b'\x01\x01' + b64 + b'\0') + geob('Serato BeatGrid', grid)
+def loop(idx, a, z, rgb, name):
+    d = b'\0' + bytes([idx]) + struct.pack('>II', a, z) + b'\xff\xff\xff\xff\0' + bytes(rgb) + b'\0\0' + name.encode() + b'\0'
+    return b'LOOP\0' + struct.pack('>I', len(d)) + d
+def markers2(*entries):
+    """contenido del GEOB «Serato Markers2»: 01 01 + base64 (líneas de 72) de 01 01 + entradas"""
+    b64 = base64.b64encode(b'\x01\x01' + b''.join(entries) + b'\0').rstrip(b'=')
+    return b'\x01\x01' + b'\n'.join(b64[i:i + 72] for i in range(0, len(b64), 72)) + b'\0'
+def beatgrid(first, bpm): return b'\x01\x00' + struct.pack('>I', 1) + struct.pack('>ff', first, bpm) + b'\0'
+def serato_b64(desc, payload):
+    """FLAC / M4A: base64 de «application/octet-stream\\0\\0<desc>\\0» + el contenido del GEOB"""
+    return base64.b64encode(b'application/octet-stream\0\0' + desc.encode() + b'\0' + payload).decode()
+inner_m2 = markers2(cue(0, 2000, (0xcc, 0, 0), 'Verso'), cue(2, 6500, (0, 0x88, 0xcc), 'Estribillo'), loop(0, 8000, 9935, (0x27, 0xaa, 0xe1), 'Bucle 4'))
+grid = beatgrid(0.05, 124.0)
+frames = frame('TIT2', b'\x03A menor 124\0') + frame('TPE1', b'\x03Serato\0') + geob('Serato Markers2', inner_m2) + geob('Serato BeatGrid', grid)
 data = open(mp3, 'rb').read()
 open(mp3, 'wb').write(b'ID3\x04\x00\x00' + ss(len(frames)) + frames + data)
+
+# --- Serato en FLAC (comentarios VORBIS) y M4A (átomos ----:com.serato.dj:*) ---
+src = os.path.join(D, 'Prueba - C mayor 128.wav')
+m2 = markers2(cue(1, 3000, (0xcc, 0x88, 0), 'Entrada'), loop(0, 10000, 11875, (0xe1, 0x27, 0xaa), 'Groove'))
+flac = os.path.join(D, 'Serato - C mayor 128.flac')
+subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', src, '-t', '30', '-metadata', 'TITLE=C mayor 128', '-metadata', 'ARTIST=Serato FLAC',
+                '-metadata', 'SERATO_MARKERS_V2=' + serato_b64('Serato Markers2', m2), '-metadata', 'SERATO_BEATGRID=' + serato_b64('Serato BeatGrid', beatgrid(0.07, 128.0)), flac], check=True)
+m4a = os.path.join(D, 'Serato - F mayor 95.m4a')
+subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', os.path.join(D, 'Prueba - F mayor 95.wav'), '-t', '30', '-map_metadata', '-1', '-c:a', 'aac', '-b:a', '96k', m4a], check=True)
+def box(t, d): return struct.pack('>I', 8 + len(d)) + t.encode('latin-1') + d
+def text(t, v): return box(t, box('data', struct.pack('>II', 1, 0) + v.encode()))
+def free(name, v): return box('----', box('mean', b'\0\0\0\0com.serato.dj') + box('name', b'\0\0\0\0' + name.encode()) + box('data', struct.pack('>II', 1, 0) + v.encode()))
+m2b = markers2(cue(0, 5000, (0, 0xcc, 0), 'Golpe'), loop(1, 15000, 17526, (0x88, 0, 0xcc), 'Coro'))
+ilst = box('ilst', text('\xa9nam', 'F mayor 95') + text('\xa9ART', 'Serato M4A') + free('markersv2', serato_b64('Serato Markers2', m2b)) + free('beatgrid', serato_b64('Serato BeatGrid', beatgrid(0.11, 95.0))))
+udta = box('udta', box('meta', b'\0\0\0\0' + box('hdlr', b'\0' * 8 + b'mdirappl' + b'\0' * 9) + ilst))
+data = open(m4a, 'rb').read(); out = b''; p = 0
+while p < len(data):  # moov (normalmente al final) sin su udta, más la nuestra: no mueve mdat
+    n, t = struct.unpack('>I4s', data[p:p + 8])
+    if t == b'moov':
+        body, q, kids = data[p + 8:p + n], 0, b''
+        while q < len(body):
+            m, u = struct.unpack('>I4s', body[q:q + 8]); kids += b'' if u == b'udta' else body[q:q + m]; q += m
+        assert p + n == len(data) or data.find(b'mdat') < p, 'moov antes de mdat'
+        out += box('moov', kids + udta)
+    else: out += data[p:p + n]
+    p += n
+open(m4a, 'wb').write(out)

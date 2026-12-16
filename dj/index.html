@@ -34,7 +34,8 @@ canvas.zoom{height:90px}canvas.ov{height:34px;margin-top:4px;cursor:pointer}
 .big{font-weight:800;min-width:64px;padding:10px}
 .hc{width:42px;padding:8px 0}
 .hc.set{background:#3b2a12;border-color:var(--warn);color:var(--warn)}
-.lp.on{background:#13304a;border-color:var(--a)}
+.lp.on,.sl.on{background:#13304a;border-color:var(--a)}
+.sl{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom-width:3px}
 .tempo{display:flex;align-items:center;gap:6px;margin-top:8px}
 .tempo input{flex:1}
 .jog{width:58px;height:58px;border-radius:50%;border:2px solid var(--line);background:radial-gradient(circle,#232a3a,#10141c);display:grid;place-items:center;color:var(--mut);font-size:10px;cursor:ew-resize;user-select:none;touch-action:none}
@@ -269,8 +270,9 @@ kbd{background:#232b3c;border-radius:3px;padding:0 4px;font-size:11px}
     <p><b>Pre-escucha:</b> pulsa <b>🎧 CUE</b> en un canal para oírlo en los auriculares aunque su fader esté bajado. «Cue ↔ Master» mezcla lo que oyes. Elige el modo en «Salidas de audio».</p>
     <p><b>Teclado:</b> <kbd>Q</kbd>/<kbd>P</kbd> play A/B · <kbd>W</kbd>/<kbd>O</kbd> cue · <kbd>1-4</kbd> hot cues A · <kbd>7-0</kbd> hot cues B · <kbd>←</kbd>/<kbd>→</kbd> crossfader · <kbd>Z</kbd>/<kbd>M</kbd> sync A/B · <kbd>A</kbd>/<kbd>L</kbd> pre-escucha A/B.</p>
     <p><b>Sugerencias:</b> compara BPM (±8 %, admite mitad/doble), tonalidad con la rueda Camelot y energía. Los temas ya tocados se marcan y bajan.</p>
-    <p><b>Importar:</b> rekordbox (XML exportado), VirtualDJ (<code>database.xml</code>) y las etiquetas BPM/tonalidad que Serato escribe en los MP3. Los datos se aplican a los archivos con el mismo nombre.</p>
-    <p><b>Hot cues y beatgrid:</b> se traen los hot cues A-D (con nombre y color), el memory cue y la rejilla de beats de rekordbox (XML), VirtualDJ (<code>database.xml</code>) y Serato (guardados dentro de los MP3). Los temas con datos importados llevan 📍. Si ya habías puesto cues propios en FusiónDJ, se respetan los tuyos.</p>
+    <p><b>Importar:</b> rekordbox (XML exportado), VirtualDJ (<code>database.xml</code>) y las etiquetas BPM/tonalidad que Serato escribe en los MP3, FLAC y M4A. Los datos se aplican a los archivos con el mismo nombre.</p>
+    <p><b>Hot cues y beatgrid:</b> se traen los hot cues A-D (con nombre y color), el memory cue y la rejilla de beats de rekordbox (XML), VirtualDJ (<code>database.xml</code>) y Serato (guardados dentro de los MP3, FLAC y M4A). Los temas con datos importados llevan 📍. Si ya habías puesto cues propios en FusiónDJ, se respetan los tuyos.</p>
+    <p><b>Loops guardados:</b> los loops de Serato, los hot loops y memory loops de rekordbox y los loops de VirtualDJ salen en la fila «Loops guardados» del deck. Clic: activa el loop · otro clic: lo suelta.</p>
     <p><b>Packs de efectos:</b> un .json con <code>{"name","effects":[{"name","type","params"}]}</code> (tipos: delay, reverb, flanger, phaser, autofilter, crush, dist, gate) o un .wav de respuesta de impulso (reverbs de salas reales, muy comunes gratis en la web).</p>
   </div></details>
 </section>
@@ -502,8 +504,12 @@ function computePeaks(buf,res=100){
 /* ================= ID3 (etiquetas Serato / otros) ================= */
 async function readId3(file){
   try{
-    const h=new Uint8Array(await file.slice(0,10).arrayBuffer());
+    const h=new Uint8Array(await file.slice(0,12).arrayBuffer());
+    if(h[0]===0x66&&h[1]===0x4c&&h[2]===0x61&&h[3]===0x43)return await readFlacTags(file,0);
+    if(h[4]===0x66&&h[5]===0x74&&h[6]===0x79&&h[7]===0x70)return await readMp4Tags(file);
     if(h[0]!==0x49||h[1]!==0x44||h[2]!==0x33)return{};
+    const ss0=(h[6]&127)<<21|(h[7]&127)<<14|(h[8]&127)<<7|(h[9]&127);
+    if(/\.flac$/i.test(file.name))return await readFlacTags(file,10+ss0+(h[5]&0x10?10:0));
     const ver=h[3];if(ver<3)return{};
     const ss=(b,p)=>(b[p]&127)<<21|(b[p+1]&127)<<14|(b[p+2]&127)<<7|(b[p+3]&127);
     const be=(b,p)=>(b[p]<<24|b[p+1]<<16|b[p+2]<<8|b[p+3])>>>0;
@@ -515,7 +521,7 @@ async function readId3(file){
       const id=String.fromCharCode(b[p],b[p+1],b[p+2],b[p+3]);if(!/^[A-Z0-9]{4}$/.test(id))break;
       const fs=ver===4?ss(b,p+4):be(b,p+4);if(fs<=0||p+10+fs>b.length)break;
       if(want.includes(id))out[id]=dec(b.subarray(p+10,p+10+fs));
-      else if(id==='GEOB'){try{const g=parseGeob(b.subarray(p+10,p+10+fs));if(g.desc==='Serato Markers2')Object.assign(out,parseSeratoMarkers2(g.data));else if(g.desc==='Serato BeatGrid'){const gr=parseSeratoGrid(g.data);if(gr)out.seratoGrid=gr}}catch(e){}}
+      else if(id==='GEOB'){try{const g=parseGeob(b.subarray(p+10,p+10+fs));seratoTag(out,g.desc,g.data)}catch(e){}}
       p+=10+fs;
     }
     return out;
@@ -534,13 +540,56 @@ function parseSeratoMarkers2(d){
   let txt='';for(let i=2;i<d.length&&d[i];i++)txt+=String.fromCharCode(d[i]);
   txt=txt.replace(/[^A-Za-z0-9+/]/g,'');if(txt.length%4===1)txt+='A';while(txt.length%4)txt+='=';
   const bin=Uint8Array.from(atob(txt),c=>c.charCodeAt(0)),dv=new DataView(bin.buffer);
-  const cues=[null,null,null,null,null,null,null,null];let i=2;
+  const cues=[null,null,null,null,null,null,null,null],loops=[];let i=2;
   while(i<bin.length){let n='';while(i<bin.length&&bin[i])n+=String.fromCharCode(bin[i++]);i++;if(!n||i+4>bin.length)break;
     const len=dv.getUint32(i);i+=4;const e=bin.subarray(i,i+len);
     if(n==='CUE'&&len>=13){const idx=e[1],ms=new DataView(e.buffer,e.byteOffset).getUint32(2);let nm='';for(let k=12;k<e.length&&e[k];k++)nm+=String.fromCharCode(e[k]);
-      if(idx<8)cues[idx]={pos:ms/1000,name:decodeURIComponent(escape(nm)),color:'#'+[...e.subarray(7,10)].map(x=>x.toString(16).padStart(2,'0')).join('')}}
+      if(idx<8)cues[idx]={pos:ms/1000,name:utf8(nm),color:hex3(e.subarray(7,10))}}
+    // LOOP: 0, índice, inicio (ms), fin (ms), FF FF FF FF, 0, color RGB, 0, bloqueado, nombre\0
+    else if(n==='LOOP'&&len>=21){const v=new DataView(e.buffer,e.byteOffset),a=v.getUint32(2)/1000,z=v.getUint32(6)/1000;let nm='';for(let k=20;k<e.length&&e[k];k++)nm+=String.fromCharCode(e[k]);
+      if(z>a)loops.push({idx:e[1],start:a,end:z,name:utf8(nm),color:hex3(e.subarray(15,18))})}
     i+=len}
-  return cues.some(Boolean)?{seratoCues:cues}:{};
+  const o={};if(cues.some(Boolean))o.seratoCues=cues;if(loops.length)o.seratoLoops=loops.sort((x,y)=>x.idx-y.idx).slice(0,8);return o;
+}
+function utf8(s){try{return decodeURIComponent(escape(s))}catch(e){return s}}
+function hex3(b){return'#'+[...b].map(x=>x.toString(16).padStart(2,'0')).join('')}
+/* base64 tolerante (Serato parte las líneas y a veces deja un carácter de sobra) */
+function b64bytes(txt){txt=String(txt).replace(/[^A-Za-z0-9+/]/g,'');if(txt.length%4===1)txt=txt.slice(0,-1);while(txt.length%4)txt+='=';return Uint8Array.from(atob(txt),c=>c.charCodeAt(0))}
+function seratoTag(out,desc,data){
+  if(desc==='Serato Markers2')Object.assign(out,parseSeratoMarkers2(data));
+  else if(desc==='Serato BeatGrid'){const gr=parseSeratoGrid(data);if(gr)out.seratoGrid=gr}
+}
+/* FLAC (comentario VORBIS «SERATO_MARKERS_V2») y M4A (átomo «----:com.serato.dj:markersv2»): base64 de
+   «application/octet-stream\0\0Serato Markers2\0» + el mismo contenido que el GEOB del MP3 */
+function seratoB64(out,txt){
+  try{const d=b64bytes(txt);if(d.length<28)return;let i=0;while(i<d.length&&d[i])i++;i++;while(i<d.length&&!d[i])i++;
+    let desc='';while(i<d.length&&d[i])desc+=String.fromCharCode(d[i++]);seratoTag(out,desc,d.subarray(i+1))}catch(e){}
+}
+async function readFlacTags(file,at){
+  const out={};let p=at+4;
+  for(let n=0;n<64;n++){const h=new Uint8Array(await file.slice(p,p+4).arrayBuffer());if(h.length<4)break;const last=h[0]&128,type=h[0]&127,len=h[1]<<16|h[2]<<8|h[3];
+    if(type===4){const b=new Uint8Array(await file.slice(p+4,p+4+len).arrayBuffer()),dv=new DataView(b.buffer);let q=4+dv.getUint32(0,true);const cnt=dv.getUint32(q,true);q+=4;const td=new TextDecoder();
+      for(let k=0;k<cnt&&q+4<=b.length;k++){const l=dv.getUint32(q,true);q+=4;const c=td.decode(b.subarray(q,q+l));q+=l;const e=c.indexOf('=');if(e<0)continue;const key=c.slice(0,e).toUpperCase(),v=c.slice(e+1);
+        if(key==='SERATO_MARKERS_V2'||key==='SERATO_BEATGRID')seratoB64(out,v);else if(key==='TITLE')out.TIT2=v;else if(key==='ARTIST')out.TPE1=v;else if(key==='BPM')out.TBPM=v;else if(key==='INITIALKEY'||key==='KEY')out.TKEY=v}
+      break}
+    p+=4+len;if(last)break}
+  return out;
+}
+async function readMp4Tags(file){
+  // busca moov > udta > meta > ilst (moov puede estar al final del archivo)
+  const out={};let p=0,moov=null;const size=file.size;
+  for(let n=0;n<64&&p+8<=size;n++){const h=new DataView(await file.slice(p,p+16).arrayBuffer());let len=h.getUint32(0);const ty=String.fromCharCode(h.getUint8(4),h.getUint8(5),h.getUint8(6),h.getUint8(7));
+    if(len===1)len=h.getUint32(8)*4294967296+h.getUint32(12);else if(len===0)len=size-p;if(len<8)break;
+    if(ty==='moov'){if(len<64e6)moov=new Uint8Array(await file.slice(p,p+len).arrayBuffer());break}p+=len}
+  if(!moov)return out;const dv=new DataView(moov.buffer),td=new TextDecoder();
+  const kids=(a,b)=>{const r=[];while(a+8<=b){const l=dv.getUint32(a);if(l<8||a+l>b)break;r.push({t:String.fromCharCode(...moov.subarray(a+4,a+8)),a:a+8,b:a+l});a+=l}return r};
+  const find=(list,t)=>list.find(x=>x.t===t);
+  const udta=find(kids(8,moov.length),'udta');const meta=udta&&find(kids(udta.a,udta.b),'meta');const ilst=meta&&find(kids(meta.a+4,meta.b),'ilst');if(!ilst)return out;
+  for(const it of kids(ilst.a,ilst.b)){const ch=kids(it.a,it.b),data=find(ch,'data');if(!data)continue;const val=moov.subarray(data.a+8,data.b);
+    if(it.t==='----'){const nm=find(ch,'name'),mn=find(ch,'mean');const key=nm?td.decode(moov.subarray(nm.a+4,nm.b)):'',mean=mn?td.decode(moov.subarray(mn.a+4,mn.b)):'';
+      if(mean==='com.serato.dj'&&(key==='markersv2'||key==='beatgrid'))seratoB64(out,td.decode(val));else if(/^initialkey$/i.test(key))out.TKEY=td.decode(val)}
+    else if(it.t==='\u00a9nam')out.TIT2=td.decode(val);else if(it.t==='\u00a9ART')out.TPE1=td.decode(val);else if(it.t==='tmpo'&&val.length>=2)out.TBPM=String(val[0]<<8|val[1])}
+  return out;
 }
 function parseSeratoGrid(d){
   if(d.length<6)return null;const dv=new DataView(d.buffer,d.byteOffset,d.byteLength),n=dv.getUint32(2);if(!n||d.length<6+n*8)return null;
@@ -548,6 +597,8 @@ function parseSeratoGrid(d){
 }
 /* hot cues importados → 4 pads de FusiónDJ (A-D); se usan solo si el tema no tiene cues propios */
 function importedCues(t){return t.cuesImp&&t.cuesImp.slice(0,4)}
+/* loops guardados importados: [{start,end,name,color}] (hasta 8) */
+function importedLoops(t){return t&&t.loopsImp&&t.loopsImp.length?t.loopsImp:null}
 
 /* ================= EFFECTS ================= */
 function makeIR(sec=2.5,decay=3){const len=Math.floor(sec*ctx.sampleRate),b=ctx.createBuffer(2,len,ctx.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,decay)}return b}
@@ -692,6 +743,7 @@ class Deck{
         <span class="stStatus muted"></span><span class="stbar" hidden><i></i></span></div>
       <div class="row"><span class="muted">Hot cues</span>${[1,2,3,4].map(i=>`<button class="hc" data-ctl="${d}.hc${i}">${i}</button>`).join('')}
         <span class="muted" style="margin-left:8px">Loop</span>${[1,2,4,8].map(b=>`<button class="lp" data-b="${b}" data-ctl="${d}.loop${b}">${b}</button>`).join('')}</div>
+      <div class="row sloops" hidden><span class="muted" title="Loops guardados en rekordbox, Serato o VirtualDJ: clic para activarlo (salta al inicio si estás fuera) · otro clic lo suelta">Loops guardados</span><span class="slb"></span></div>
       <div class="tempo"><span class="muted">Tempo</span><input type="range" class="tempoS" min="-100" max="100" value="0" data-ctl="${d}.tempo">
         <select class="rng adv"><option value="0.08">±8%</option><option value="0.16">±16%</option><option value="0.5">±50%</option></select><button class="rst">0</button></div>
       <div class="row adv"><button class="kl" data-ctl="${d}.keylock" title="Cambia el tempo sin cambiar el tono">🔒 KEY LOCK</button>
@@ -701,7 +753,7 @@ class Deck{
         <label>Mezcla<input type="range" class="fxAmt" min="0" max="100" value="50" data-ctl="${d}.fx.amt"></label>
         <label class="adv">Parámetro<input type="range" class="fxPar" min="0" max="100" value="50" data-ctl="${d}.fx.param"></label></div>`;
     const q=s=>el.querySelector(s);
-    this.ui={ttl:q('.ttl'),bpm:q('.bpm'),key:q('.key'),pct:q('.pct'),pos:q('.pos'),dur:q('.dur'),zoom:q('.zoom'),ov:q('.ov'),play:q(`[data-ctl="${d}.play"]`),tempo:q('.tempoS'),fxSel:q('.fxSel'),fxOn:q('.fxOn'),hc:[...el.querySelectorAll('.hc')],lp:[...el.querySelectorAll('.lp')]};
+    this.ui={ttl:q('.ttl'),bpm:q('.bpm'),key:q('.key'),pct:q('.pct'),pos:q('.pos'),dur:q('.dur'),zoom:q('.zoom'),ov:q('.ov'),play:q(`[data-ctl="${d}.play"]`),tempo:q('.tempoS'),fxSel:q('.fxSel'),fxOn:q('.fxOn'),hc:[...el.querySelectorAll('.hc')],lp:[...el.querySelectorAll('.lp')],sl:q('.sloops'),slb:q('.slb')};
     q(`[data-ctl="${d}.load"]`).onclick=()=>{const t=selectedTrack();t?this.load(t):toast('Selecciona un tema en la biblioteca')};
     this.ui.play.onclick=()=>this.toggle();
     q(`[data-ctl="${d}.cue"]`).onclick=()=>this.cue();
@@ -919,7 +971,25 @@ class Deck{
     if(this.playing){this.pause();this.offset=t;this.play()}else this.offset=t}
   cue(){if(!this.buffer)return;if(this.playing){this.pause();this.offset=this.cuePoint}else{this.cuePoint=this.quant(this.offset)}}
   quant(t){if(!this.bpm)return t;return this.grid+Math.round((t-this.grid)/this.beat)*this.beat}
-  hotcue(i,del){if(!this.buffer)return;if(del){this.cues[i]=null}else if(this.cues[i]==null){this.cues[i]=this.playing?this.position:this.offset}else{this.seek(this.cues[i]);if(!this.playing)this.play()}this.updateCueUI()}
+  hotcue(i,del){if(!this.buffer)return;if(del){this.cues[i]=null}else if(this.cues[i]==null){this.cues[i]=this.playing?this.position:this.offset}else{
+      // hot loop de rekordbox: además de saltar, activa el loop
+      const imp=this.track&&importedCues(this.track),c=imp&&imp[i];if(c&&c.end&&Math.abs(c.pos-this.cues[i])<.01){this.savedLoop({start:c.pos,end:c.end,name:c.name},true);return}
+      this.seek(this.cues[i]);if(!this.playing)this.play()}this.updateCueUI()}
+  /* loop guardado: activa [start,end]; si ya está activo, lo suelta. jump: saltar siempre al inicio */
+  savedLoop(L,jump){
+    if(!this.buffer||!L)return;const end=Math.min(L.end,this.buffer.duration);if(!(end>L.start))return;
+    if(this.loop&&this.loop.saved&&Math.abs(this.loop.start-L.start)<.005&&Math.abs(this.loop.end-end)<.005&&!jump){this.clearLoop();this.updateLoopUI();return}
+    const pos=this.position;if(this.loop)this.clearLoop();
+    if(jump||pos<L.start-.01||pos>end)this.seek(L.start);
+    this.rebase();this.loop={start:L.start,end,beats:null,saved:true,name:L.name};
+    if(this.src){this.src.loopStart=L.start;this.src.loopEnd=end;this.src.loop=true}
+    if(!this.playing)this.play();this.updateLoopUI();
+  }
+  updateLoopUI(){const L=importedLoops(this.track);this.ui.sl.hidden=!L;if(!L){this.ui.slb.innerHTML='';return}
+    if(this.ui.slb.dataset.uid!==this.track.uid){this.ui.slb.dataset.uid=this.track.uid;
+      this.ui.slb.innerHTML=L.map((l,i)=>`<button class="sl" data-i="${i}" data-ctl="${this.id}.sloop${i+1}" title="${esc((l.name?l.name+' · ':'')+fmt(l.start)+'–'+fmt(l.end)+' ('+this.track.cueSrc+')')}" style="${l.color?'border-color:'+l.color:''}">${esc(l.name?l.name.slice(0,10):'L'+(i+1))}</button>`).join('');
+      this.ui.slb.querySelectorAll('.sl').forEach(b=>b.onclick=()=>this.savedLoop(L[+b.dataset.i]))}
+    this.ui.slb.querySelectorAll('.sl').forEach(b=>{const l=L[+b.dataset.i];b.classList.toggle('on',!!(this.loop&&this.loop.saved&&Math.abs(this.loop.start-l.start)<.005))})}
   updateCueUI(){const imp=this.track&&importedCues(this.track);this.ui.hc.forEach((b,i)=>{const on=this.cues[i]!=null;b.classList.toggle('set',on);
     const c=imp&&imp[i]&&on&&Math.abs(imp[i].pos-this.cues[i])<.01?imp[i]:null;b.title=on?(c&&c.name?c.name+' · ':'')+fmt(this.cues[i])+(c?' ('+this.track.cueSrc+')':''):'Clic: crear · Mayús+clic: borrar';b.style.borderColor=c&&c.color?c.color:''});saveCues()}
   applyImported(silent){
@@ -927,6 +997,7 @@ class Deck{
     if(t.gridAt!=null){const bpm=t.bpm||this.bpm;if(bpm){this.bpm=bpm;const b=60/bpm;this.grid=((t.gridAt%b)+b)%b;msg.push('beatgrid')}}
     const imp=importedCues(t);if(imp&&imp.some(Boolean)&&this.cues.every(x=>x==null)){imp.forEach((c,i)=>{this.cues[i]=c?c.pos:null});msg.push('hot cues')}
     if(t.memCue!=null)this.cuePoint=t.memCue;else if(t.gridAt!=null)this.cuePoint=this.grid;
+    if(importedLoops(t))msg.push('loops guardados');this.updateLoopUI();
     this.updateCueUI();this.updateInfo();if(msg.length&&!silent)toast(`📍 Deck ${this.id}: ${msg.join(' y ')} de ${t.cueSrc}`);
   }
   toggleLoop(beats){
@@ -935,9 +1006,9 @@ class Deck{
     this.rebase();const start=this.loop?this.loop.start:Math.max(0,this.quant(this.position)),end=Math.min(this.buffer.duration,start+beats*this.beat);
     this.loop={start,end,beats};if(this.offset>end)this.offset=start;
     if(this.src){this.src.loopStart=start;this.src.loopEnd=end;this.src.loop=true}
-    this.ui.lp.forEach(b=>b.classList.toggle('on',+b.dataset.b===beats));
+    this.ui.lp.forEach(b=>b.classList.toggle('on',+b.dataset.b===beats));this.updateLoopUI();
   }
-  clearLoop(){if(!this.loop)return;this.rebase();this.loop=null;if(this.src)this.src.loop=false;this.ui.lp.forEach(b=>b.classList.remove('on'))}
+  clearLoop(){if(!this.loop)return;const sv=this.loop.saved;this.rebase();this.loop=null;if(this.src)this.src.loop=false;this.ui.lp.forEach(b=>b.classList.remove('on'));if(sv)this.updateLoopUI()}
   setRate(r){this.endBend();this.rebase();this.rate=r;if(this.src)this.src.playbackRate.setTargetAtTime(r,ctx.currentTime,.01);this.updateRatio();this.updateInfo();this.fx&&this.fx.onBpm()}
   nudge(dir){
     if(!this.buffer)return;
@@ -1019,6 +1090,7 @@ class Deck{
     this.ui.onair.hidden=!(this.playing&&this.fader.gain.value>.03&&this.xf.gain.value>.03);this.syncVideo();
     if(this.peaks){
       const span=6,pps=W/span,t0=pos-span/2,col=this.id==='A'?'#26c6ff':'#ff4f9a';
+      const SL=importedLoops(this.track);if(SL)SL.forEach(l=>{if(l.end<t0||l.start>t0+span)return;g.fillStyle=(l.color||'#7c5cff')+'22';g.fillRect((l.start-t0)*pps,H-6,(l.end-l.start)*pps,6)});
       if(this.loop){g.fillStyle='#ffffff14';g.fillRect((this.loop.start-t0)*pps,0,(this.loop.end-this.loop.start)*pps,H)}
       g.fillStyle=col;
       for(let x=0;x<W;x++){const i=Math.floor((t0+x/pps)*100);if(i<0||i>=this.peaks.length)continue;const h=this.peaks[i]*H*.95;g.fillRect(x,(H-h)/2,1,h)}
@@ -1076,6 +1148,7 @@ async function addFiles(files){
     if(tags.TBPM&&+tags.TBPM>0){t.bpm=Math.round(+tags.TBPM*10)/10;t.src='etiquetas'}
     if(tags.TKEY){const k=parseKey(tags.TKEY);if(k){t.key=k;t.src='etiquetas'}}
     if(tags.seratoCues){t.cuesImp=tags.seratoCues;t.cueSrc='Serato'}
+    if(tags.seratoLoops){t.loopsImp=tags.seratoLoops;t.cueSrc='Serato'}
     if(tags.seratoGrid){t.gridAt=tags.seratoGrid.first;if(tags.seratoGrid.bpm&&!t.bpm)t.bpm=Math.round(tags.seratoGrid.bpm*100)/100;t.cueSrc=t.cueSrc||'Serato'}
     applyMeta(t);library.push(t);queue.push(t);
   }
@@ -1083,7 +1156,7 @@ async function addFiles(files){
   renderLib();runQueue();if(typeof stems!=='undefined')stems.refreshKeys();
 }
 function applyMeta(t){const m=meta[t.file.name.toLowerCase()];if(!m)return;if(m.bpm)t.bpm=m.bpm;if(m.key)t.key=m.key;if(m.title)t.title=m.title;if(m.artist)t.artist=m.artist;t.src=m.src;
-  if(m.cues&&m.cues.some(Boolean)){t.cuesImp=m.cues;t.cueSrc=m.src}if(m.memCue!=null)t.memCue=m.memCue;if(m.gridAt!=null){t.gridAt=m.gridAt;t.cueSrc=t.cueSrc||m.src}}
+  if(m.cues&&m.cues.some(Boolean)){t.cuesImp=m.cues;t.cueSrc=m.src}if(m.loops&&m.loops.length){t.loopsImp=m.loops;t.cueSrc=m.src}if(m.memCue!=null)t.memCue=m.memCue;if(m.gridAt!=null){t.gridAt=m.gridAt;t.cueSrc=t.cueSrc||m.src}}
 /* para analizar basta con 11 kHz: decodificar ya a esa frecuencia usa 4 veces menos memoria (menos pausas en la interfaz) */
 let anCtx=null;
 function decodeForAnalysis(ab){
@@ -1113,7 +1186,7 @@ let rq;function renderLib(){cancelAnimationFrame(rq);rq=requestAnimationFrame(_r
 function _renderLib(){
   const l=filtered();$('#libCount').textContent=library.length+' temas';if(!library.length)return;
   selIdx=clamp(selIdx,0,Math.max(0,l.length-1));
-  $('#libBody').innerHTML=l.map((t,i)=>`<tr data-i="${i}" class="${i===selIdx?'sel':''} ${played.includes(t.id)?'played':''}"><td class="t" title="${esc(t.title)}">${stemIcon(t)}${t.cuesImp||t.gridAt!=null?`<span title="Hot cues / beatgrid de ${esc(t.cueSrc||'')}">📍 </span>`:''}${esc(t.title)}</td><td class="t">${esc(t.artist)}</td><td>${t.bpm??'…'}</td>
+  $('#libBody').innerHTML=l.map((t,i)=>`<tr data-i="${i}" class="${i===selIdx?'sel':''} ${played.includes(t.id)?'played':''}"><td class="t" title="${esc(t.title)}">${stemIcon(t)}${t.cuesImp||t.loopsImp||t.gridAt!=null?`<span title="Hot cues / loops / beatgrid de ${esc(t.cueSrc||'')}">📍 </span>`:''}${esc(t.title)}</td><td class="t">${esc(t.artist)}</td><td>${t.bpm??'…'}</td>
     <td>${t.key?`<span class="key" style="background:${keyColor(t.key)}">${t.key}</span>`:'…'}</td><td>${t.energy??'…'}</td><td>${t.dur?fmt(t.dur):'…'}</td><td class="muted">${t.src}</td>
     <td><button data-load="A" data-id="${t.id}">A</button> <button data-load="B" data-id="${t.id}">B</button></td></tr>`).join('');
 }
@@ -1154,20 +1227,25 @@ $('#histBtn').onclick=()=>{if(!played.length)return toast('Todavía no has tocad
   const lines=played.map((id,i)=>{const t=library.find(x=>x.id===id);return t?`${i+1}. ${t.artist?t.artist+' – ':''}${t.title.replace(/^🎬 /,'')}${t.bpm?` (${t.bpm} BPM${t.key?', '+t.key:''})`:''}`:''}).filter(Boolean);
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\n')+'\n'],{type:'text/plain'}));a.download='historial-fusiondj-'+new Date().toISOString().slice(0,10)+'.txt';a.click()};
 function rbMarks(t){
-  // POSITION_MARK: Num 0-7 = hot cue A-H, Num -1 = memory cue; Start en segundos. TEMPO: Inizio = primer beat.
-  const cues=[null,null,null,null,null,null,null,null];let memCue=null;
+  // POSITION_MARK: Num 0-7 = hot cue A-H, Num -1 = memory cue; Start en segundos; Type 4 + End = loop. TEMPO: Inizio = primer beat.
+  const cues=[null,null,null,null,null,null,null,null],loops=[];let memCue=null;
   t.querySelectorAll(':scope > POSITION_MARK').forEach(m=>{const num=+m.getAttribute('Num'),pos=+m.getAttribute('Start');if(!isFinite(pos))return;
     const r=m.getAttribute('Red'),g=m.getAttribute('Green'),bl=m.getAttribute('Blue');const color=r!=null?'#'+[r,g,bl].map(x=>(+x).toString(16).padStart(2,'0')).join(''):null;
-    if(num>=0&&num<8)cues[num]={pos,name:m.getAttribute('Name')||'',color};else if(num===-1&&(memCue==null||pos<memCue))memCue=pos});
+    const end=+m.getAttribute('End'),isLoop=m.getAttribute('Type')==='4'&&isFinite(end)&&end>pos,name=m.getAttribute('Name')||'';
+    if(isLoop)loops.push({start:pos,end,name,color,hot:num>=0?num:null});
+    if(num>=0&&num<8)cues[num]={pos,name,color,end:isLoop?end:null};else if(num===-1&&!isLoop&&(memCue==null||pos<memCue))memCue=pos});
   const tp=t.querySelector(':scope > TEMPO');const gridAt=tp?+tp.getAttribute('Inizio'):null;
-  return{cues,memCue,gridAt:isFinite(gridAt)?gridAt:null};
+  // primero los hot loops (por pad) y luego los memory loops por posición
+  loops.sort((a,b)=>(a.hot??99)-(b.hot??99)||a.start-b.start);
+  return{cues,memCue,loops:loops.slice(0,8),gridAt:isFinite(gridAt)?gridAt:null};
 }
 function vdjMarks(s){
   // VirtualDJ: <Poi Type="cue" Num="1" Pos="12.3" Name=".."/> y <Poi Type="beatgrid" Pos=".."/>
-  const cues=[null,null,null,null,null,null,null,null];let gridAt=null;
+  const cues=[null,null,null,null,null,null,null,null],loops=[];let gridAt=null;
   s.querySelectorAll('Poi').forEach(p=>{const ty=(p.getAttribute('Type')||'cue').toLowerCase(),pos=+p.getAttribute('Pos');if(!isFinite(pos))return;
-    if(ty==='cue'){const num=+p.getAttribute('Num');if(num>=1&&num<=8)cues[num-1]={pos,name:p.getAttribute('Name')||'',color:null}}else if(ty==='beatgrid'&&gridAt==null)gridAt=pos});
-  return{cues,gridAt};
+    if(ty==='cue'){const num=+p.getAttribute('Num');if(num>=1&&num<=8)cues[num-1]={pos,name:p.getAttribute('Name')||'',color:null}}else if(ty==='beatgrid'&&gridAt==null)gridAt=pos;
+    else if(ty==='loop'||ty==='saved_loop'){const sz=+p.getAttribute('Size');if(sz>0)loops.push({start:pos,end:pos+sz,name:p.getAttribute('Name')||'',color:null})}});
+  return{cues,gridAt,loops:loops.sort((a,b)=>a.start-b.start).slice(0,8)};
 }
 async function importXml(file){
   const doc=new DOMParser().parseFromString(await file.text(),'application/xml');const root=doc.documentElement;let n=0,kind='';
@@ -1178,10 +1256,10 @@ async function importXml(file){
     doc.querySelectorAll('Song').forEach(s=>{const fp=s.getAttribute('FilePath');if(!fp)return;const tg=s.querySelector('Tags'),sc=s.querySelector('Scan');let bpm=sc?+sc.getAttribute('Bpm'):0;if(bpm>0&&bpm<5)bpm=60/bpm;
       meta[baseName(fp)]={bpm:bpm?Math.round(bpm*10)/10:null,key:sc?parseKey(sc.getAttribute('Key')):null,title:tg?.getAttribute('Title')||'',artist:tg?.getAttribute('Author')||'',src:'VirtualDJ',...vdjMarks(s)};n++})}
   else return toast('XML no reconocido (se esperaba rekordbox o VirtualDJ)');
-  let applied=0,withCues=0;library.forEach(t=>{if(meta[t.file.name.toLowerCase()]){applyMeta(t);applied++;if(t.cuesImp)withCues++}});
-  decks.forEach(d=>{if(d.track&&d.track.cuesImp)d.applyImported()});
+  let applied=0,withCues=0,withLoops=0;library.forEach(t=>{if(meta[t.file.name.toLowerCase()]){applyMeta(t);applied++;if(t.cuesImp)withCues++;if(t.loopsImp)withLoops++}});
+  decks.forEach(d=>{if(d.track&&(d.track.cuesImp||d.track.loopsImp))d.applyImported()});
   if(kind==='rekordbox'&&Object.keys(playlists).some(k=>k.startsWith('rekordbox:')))kind+=' (con playlists)';
-  toast(`${kind}: ${n} temas importados, ${applied} coinciden con tu biblioteca${withCues?`, ${withCues} con hot cues`:''}`);renderLib();renderSuggestions();
+  toast(`${kind}: ${n} temas importados, ${applied} coinciden con tu biblioteca${withCues?`, ${withCues} con hot cues`:''}${withLoops?`, ${withLoops} con loops guardados`:''}`);renderLib();renderSuggestions();
 }
 
 /* ================= SUGGESTIONS ================= */
@@ -1359,6 +1437,7 @@ function ledState(ctl){
   if(k==='sync'){const o=decks[m[1]==='A'?1:0];if(!d.bpm||!o.bpm||!d.buffer||!o.buffer)return false;const r=d.effBpm()/o.effBpm();return[1,2,.5].some(x=>Math.abs(r*x-1)<.0015)}
   if(k==='vinyl')return d.vinyl;if(k==='scratchmode')return d.scrMode;if(k==='play')return d.playing;if(k==='cue')return!!d.buffer&&!d.playing;if(k==='pfl')return d.pflOn;if(k==='keylock')return d.keylock;if(k==='fx.on')return d.fxOn;
   if((r=k.match(/^hc(\d)$/)))return d.cues[+r[1]-1]!=null;if((r=k.match(/^loop(\d)$/)))return!!d.loop&&d.loop.beats===+r[1];
+  if((r=k.match(/^sloop(\d)$/))){const L=importedLoops(d.track),l=L&&L[+r[1]-1];return l?!!(d.loop&&d.loop.saved&&Math.abs(d.loop.start-l.start)<.005):null}
   if((r=k.match(/^roll(\d)$/)))return!!d.slip&&d.slip.act==='roll:'+(1/+r[1]);if(k==='censor')return!!d.slip&&d.slip.act==='censor';
   return null;
 }
