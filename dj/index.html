@@ -37,7 +37,8 @@ canvas.zoom{height:90px}canvas.ov{height:34px;margin-top:4px;cursor:pointer}
 .lp.on{background:#13304a;border-color:var(--a)}
 .tempo{display:flex;align-items:center;gap:6px;margin-top:8px}
 .tempo input{flex:1}
-.jog{width:58px;height:58px;border-radius:50%;border:2px solid var(--line);background:radial-gradient(circle,#232a3a,#10141c);display:grid;place-items:center;color:var(--mut);font-size:10px;cursor:ew-resize;user-select:none}
+.jog{width:58px;height:58px;border-radius:50%;border:2px solid var(--line);background:radial-gradient(circle,#232a3a,#10141c);display:grid;place-items:center;color:var(--mut);font-size:10px;cursor:ew-resize;user-select:none;touch-action:none}
+.jog.on{border-color:var(--a);color:#fff}
 .fx{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
 .fx label{color:var(--mut);font-size:11px;display:flex;flex-direction:column;gap:2px}
 .mixer{display:flex;flex-direction:column;gap:8px}
@@ -254,6 +255,7 @@ kbd{background:#232b3c;border-radius:3px;padding:0 4px;font-size:11px}
     <p><b>Mapeos listos:</b> Pioneer DDJ-400, DDJ-FLX4 y DDJ-SB3 · Numark Mixtrack Pro 3, Mixtrack Platinum FX y Party Mix · Hercules DJControl Inpulse 200, 300 y 500 · Denon DJ MC7000. Con «🎛️ Automático» se reconocen solos al conectarlos. Lo que asignes con MIDI Learn tiene prioridad sobre el mapeo listo.</p>
     <p><b>MIDI Learn:</b> activa «MIDI Learn», haz clic en cualquier control con borde punteado y mueve el knob/botón del controlador. Repite. Vuelve a pulsar «MIDI Learn» para salir. El mapeo se guarda solo y se puede exportar para compartir.</p>
     <p><b>Jog:</b> mapea un CC relativo (valores 1–63 adelante, 65–127 atrás) o usa la rueda del ratón sobre el jog.</p>
+    <p><b>Scratch:</b> con <b>VINYL</b> encendido, toca la parte de arriba del jog de tu controlador y gíralo (o arrastra el JOG de la pantalla con el ratón): el tema se mueve como un disco, también hacia atrás. Al soltar, sigue sonando desde ahí. Sin VINYL, el jog solo empuja el tema (pitch bend).</p>
     <p><b>Hot cues:</b> clic = crear/saltar · Mayús+clic = borrar.</p>
     <p><b>CUE:</b> parado = marca el punto · reproduciendo = vuelve al punto y para.</p>
     <p><b>Efectos de deck:</b> BRAKE (frenada de vinilo), BACKSPIN (giro atrás), ECHO OUT (sale con eco), ROLL y CENSOR funcionan <i>mientras mantienes pulsado</i> y al soltar el tema sigue donde iba (modo slip).</p>
@@ -586,7 +588,7 @@ const STEM_NAMES=['🎤 VOZ','🥁 BATERÍA','🎸 BAJO','🎹 MELODÍA'],STEM_K
 /* ================= DECK ================= */
 class Deck{
   constructor(id,el){
-    this.id=id;this.el=el;this.buffer=null;this.track=null;this.src=null;this.playing=false;this.offset=0;this.startedAt=0;this.rate=1;this.range=.08;
+    this.id=id;this.el=el;this.vinyl=true;this.scrMode=false;this.scr=null;this.buffer=null;this.track=null;this.src=null;this.playing=false;this.offset=0;this.startedAt=0;this.rate=1;this.range=.08;
     this.cuePoint=0;this.cues=[null,null,null,null];this.loop=null;this.bpm=0;this.grid=0;this.peaks=null;this.fx=null;this.fxOn=false;this.fxAmt=.5;this.fxParam=.5;this.token=0;
     const g=()=>ctx.createGain();
     this.trim=g();this.low=ctx.createBiquadFilter();this.mid=ctx.createBiquadFilter();this.high=ctx.createBiquadFilter();this.filt=ctx.createBiquadFilter();
@@ -617,7 +619,7 @@ class Deck{
       <div class="info"><span>BPM <b class="bpm">--</b></span><span>Tono <b class="key">--</b></span><span>Tempo <b class="pct">0.0%</b></span><span class="grow"></span><span><b class="pos">0:00</b> / <span class="dur">0:00</span></span></div>
       <canvas class="zoom"></canvas><canvas class="ov"></canvas>
       <div class="row"><button class="big" data-ctl="${d}.play" title="Reproducir / pausar">▶ PLAY</button><button class="big" data-ctl="${d}.cue" title="Parado: marca el punto de inicio · Sonando: vuelve a él">CUE</button><button class="big" data-ctl="${d}.sync" title="Iguala el tempo y el golpe con el otro deck">SYNC</button>
-        <span class="grow"></span><div class="jog adv" data-ctl="${d}.jog" data-kind="jog" title="Rueda del ratón o jog del controlador: adelanta/atrasa un poco">JOG</div></div>
+        <span class="grow"></span><button class="vin adv on" data-ctl="${d}.vinyl" title="Modo vinilo: tocar el jog del controlador (o arrastrar el JOG con el ratón) hace scratch">VINYL</button><div class="jog adv" data-ctl="${d}.jog" data-kind="jog" title="Arrastra con el ratón: scratch (modo VINYL) · Rueda del ratón o jog del controlador: adelanta/atrasa un poco">JOG</div></div>
       <div class="row tfx"><span class="muted" title="Efectos de deck">FX deck</span>
         <button data-ctl="${d}.brake" title="Frenada de vinilo">BRAKE</button><button data-ctl="${d}.spin" title="Giro hacia atrás y parada">BACKSPIN</button><button data-ctl="${d}.echoout" title="Sale con eco y para el deck">ECHO OUT</button>
         <button data-mom data-act="roll:0.5" data-ctl="${d}.roll2" title="Mantén pulsado: repite 1/2 beat">½</button><button data-mom data-act="roll:0.25" data-ctl="${d}.roll4" title="Mantén pulsado: repite 1/4 de beat">ROLL ¼</button><button data-mom data-act="roll:0.125" data-ctl="${d}.roll8" title="Mantén pulsado: repite 1/8 de beat">⅛</button>
@@ -667,6 +669,11 @@ class Deck{
       const P=()=>{if(down)return;down=true;b.classList.add('on');this.momPress(act)},Rl=()=>{if(!down)return;down=false;b.classList.remove('on');this.momRelease(act)};
       b.addEventListener('pointerdown',e=>{if(!learning)P()});['pointerup','pointerleave','pointercancel'].forEach(ev=>b.addEventListener(ev,Rl));b.addEventListener('press',P);b.addEventListener('release',Rl)});
     const jog=q('.jog');jog.addEventListener('wheel',e=>{e.preventDefault();this.nudge(e.deltaY>0?1:-1)},{passive:false});
+    // scratch con el ratón: pulsar = poner la mano sobre el disco, arrastrar = moverlo (1 px ≈ 6 ms de audio)
+    jog.addEventListener('pointerdown',e=>{if(learning||!this.vinyl||!this.buffer)return;jog.setPointerCapture(e.pointerId);this.scratchTouch(true);jog.classList.add('on')});
+    jog.addEventListener('pointermove',e=>{if(this.scr&&jog.hasPointerCapture(e.pointerId))this.scratchMove(e.movementX*.006)});
+    const up=e=>{if(jog.hasPointerCapture(e.pointerId)){jog.releasePointerCapture(e.pointerId);this.scratchTouch(false);jog.classList.remove('on')}};jog.addEventListener('pointerup',up);jog.addEventListener('pointercancel',up);
+    q('.vin').onclick=()=>{this.vinyl=!this.vinyl;q('.vin').classList.toggle('on',this.vinyl);if(!this.vinyl&&this.scr)this.scratchTouch(false)};
     this.ui.ov.onclick=e=>{if(!this.buffer)return;const r=this.ui.ov.getBoundingClientRect();this.seek((e.clientX-r.left)/r.width*this.buffer.duration)};
     this.ui.fxSel.onchange=()=>this.setFx(+this.ui.fxSel.value);
     this.ui.fxOn.onclick=()=>{this.fxOn=!this.fxOn;this.ui.fxOn.classList.toggle('on',this.fxOn);this.applyFxMix()};
@@ -712,6 +719,7 @@ class Deck{
       if(tok!==this.loadTok)return false;
       const sb=await stems.cached(track).catch(()=>null);
       if(tok!==this.loadTok)return false;
+      if(this.scr){clearInterval(this.scr.timer);this.scratchSrcStop();this.scr=null}
       if(this.playing)this.pause();this.stopTfx();this.slip=null;
       this.buffer=sb||buf;this.revBuf=null;this.track=track;this.offset=0;this.stemOn=[true,true,true,true];this.applyStems(true);this.loop=null;this.ui.lp.forEach(b=>b.classList.remove('on'));
       this.bpm=r.bpm;this.grid=r.grid;if(!track.bpm)track.bpm=r.bpm;if(!track.dur)track.dur=buf.duration;
@@ -758,6 +766,31 @@ class Deck{
     if(this.playing){if(v.paused)v.play().catch(()=>{});if(Math.abs(v.playbackRate-this.rate)>.001)v.playbackRate=this.rate;if(Math.abs(v.currentTime-pos)>.25&&!v.seeking)v.currentTime=pos}
     else{if(!v.paused)v.pause();if(Math.abs(v.currentTime-pos)>.05&&!v.seeking)v.currentTime=pos}
   }
+  /* ---- scratch: dos fuentes (hacia delante y la copia invertida) cuya velocidad sigue al jog ---- */
+  scratchTouch(on,force){
+    if(on){
+      if(this.scr||!this.buffer||(!this.vinyl&&!force))return;this.endBend();const pos=this.position,was=this.playing;
+      if(this.loop)this.clearLoop();if(this.slip)this.slip=null;if(was)this.pause();this.stopTfx();
+      this.scr={pos,was,vel:0,acc:0,dir:0,src:null,g:null,last:ctx.currentTime};this.scr.timer=setInterval(()=>this.scratchTick(),15);
+      if(this.ps)this.ps.parameters.get('ratio').setTargetAtTime(clamp(Math.pow(2,this.keyShift/12),.5,2),ctx.currentTime,.01);
+    }else{
+      const sc=this.scr;if(!sc)return;clearInterval(sc.timer);this.scratchSrcStop();this.scr=null;
+      this.offset=clamp(sc.pos,0,this.buffer.duration-.01);this.updateRatio();if(sc.was)this.play();
+    }
+  }
+  scratchMove(sec){if(this.scr)this.scr.acc+=sec}
+  scratchTick(){
+    const sc=this.scr;if(!sc||!this.buffer)return;const t=ctx.currentTime,dt=Math.max(.004,t-sc.last);sc.last=t;
+    const target=sc.acc/dt;sc.acc=0;sc.vel=sc.vel*.55+target*.45;if(Math.abs(sc.vel)<.01)sc.vel=0;sc.vel=clamp(sc.vel,-8,8);
+    const v=sc.vel,dur=this.buffer.duration;sc.pos=clamp(sc.pos+v*dt,0,dur-.01);this.offset=sc.pos;const dir=Math.sign(v);
+    if(dir!==sc.dir){this.scratchSrcStop();sc.dir=dir;
+      if(dir){const src=ctx.createBufferSource(),g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.004);
+        src.buffer=dir>0?this.buffer:this.getReversed();src.playbackRate.value=Math.abs(v);src.connect(g);g.connect(this.inputFor(src.buffer));
+        src.start(0,dir>0?sc.pos:dur-sc.pos);sc.src=src;sc.g=g}}
+    else if(sc.src)sc.src.playbackRate.setTargetAtTime(Math.abs(v),t,.012);
+  }
+  scratchSrcStop(){const sc=this.scr;if(!sc||!sc.src)return;const t=ctx.currentTime,src=sc.src,g=sc.g;g.gain.setTargetAtTime(0,t,.003);try{src.stop(t+.02)}catch(e){}
+    setTimeout(()=>{try{src.disconnect();g.disconnect()}catch(e){}},80);sc.src=null;sc.g=null}
   stopTfx(){if(this.tfxSrc){try{this.tfxSrc.stop()}catch(e){}this.tfxSrc.disconnect();this.tfxSrc=null}}
   getReversed(){
     if(this.revBuf)return this.revBuf;const b=this.buffer,r=ctx.createBuffer(b.numberOfChannels,b.length,b.sampleRate);
@@ -1152,10 +1185,17 @@ function applyCtl(full,val,kind,raw,key){
   const[ctl,mod='']=full.split('|');
   // encoders relativos: «complemento a dos» (1…63 adelante, 127…65 atrás) o centrados en 64 (|c64)
   const rel=()=>mod==='c64'?raw-64:(raw<64?raw:raw-128);
+  const dk=/^[AB]\./.test(ctl)?decks.find(x=>x.id===ctl[0]):null,prof=devProf[key.slice(0,key.lastIndexOf('|'))];
+  if(dk&&ctl.endsWith('.jogtouch')){const on=val>=.5;if(on){if(dk.vinyl)dk.scratchTouch(true)}else if(dk.scr)dk.scratchTouch(false);return}
+  if(dk&&ctl.endsWith('.scratchmode')){const was=prevVal[key]||0;prevVal[key]=val;if(val>=.5&&was<.5){dk.scrMode=!dk.scrMode;toast(`Deck ${dk.id}: modo scratch ${dk.scrMode?'activado':'desactivado'}`)}return}
   if(ctl==='lib.scroll'){if(kind!=='cc')return;const r=rel();if(!r)return;const b=document.querySelector(`[data-ctl="lib.${r>0?'down':'up'}"]`);for(let i=0;i<Math.min(8,Math.abs(r));i++)b.click();return}
   const el=document.querySelector(`[data-ctl="${CSS.escape(ctl)}"]`);if(!el)return;
   if(mod==='inv')val=1-val;
-  if(el.dataset.kind==='jog'){const d=decks.find(x=>x.id===ctl[0]);if(kind==='cc'){const r=rel();if(r)d.nudge(Math.sign(r))}else if(val)d.nudge(1);return}
+  if(el.dataset.kind==='jog'){const d=dk,r=kind==='cc'?rel():(val?1:0);if(!r)return;
+    const spt=1.8/((prof&&prof.rev)||720); // 33⅓ rpm: una vuelta = 1,8 s de audio
+    if(d.scr){d.scratchMove(r*spt);if(d.autoT){clearTimeout(d.autoT);d.autoT=setTimeout(()=>{d.autoT=0;d.scratchTouch(false)},160)}return}
+    if(d.scrMode){d.scratchTouch(true,true);d.scratchMove(r*spt);d.autoT=setTimeout(()=>{d.autoT=0;d.scratchTouch(false)},160);return}
+    d.nudge(Math.sign(r));return}
   if(el.tagName==='INPUT'&&el.type==='range'){const min=+el.min,max=+el.max;let v;
     if(kind==='note')v=val?max:min;
     else if(min<0&&max>0&&min!==-max)v=val<.5?min*(1-val*2):(val-.5)*2*max; // EQ: el centro del knob = 0 dB
@@ -1171,7 +1211,7 @@ let ledCache={};
 function ledState(ctl){
   const m=ctl.match(/^([AB])\.(.+)$/);if(!m)return null;const d=decks[m[1]==='A'?0:1],k=m[2];let r;
   if(k.startsWith('stem.')){const i=STEM_KEYS.indexOf(k.slice(5));if(i>=0)return d.stemsReady()&&d.stemOn[i];return null}
-  if(k==='play')return d.playing;if(k==='cue')return!!d.buffer&&!d.playing;if(k==='pfl')return d.pflOn;if(k==='keylock')return d.keylock;if(k==='fx.on')return d.fxOn;
+  if(k==='vinyl')return d.vinyl;if(k==='scratchmode')return d.scrMode;if(k==='play')return d.playing;if(k==='cue')return!!d.buffer&&!d.playing;if(k==='pfl')return d.pflOn;if(k==='keylock')return d.keylock;if(k==='fx.on')return d.fxOn;
   if((r=k.match(/^hc(\d)$/)))return d.cues[+r[1]-1]!=null;if((r=k.match(/^loop(\d)$/)))return!!d.loop&&d.loop.beats===+r[1];
   if((r=k.match(/^roll(\d)$/)))return!!d.slip&&d.slip.act==='roll:'+(1/+r[1]);if(k==='censor')return!!d.slip&&d.slip.act==='censor';
   return null;

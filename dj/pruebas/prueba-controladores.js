@@ -67,6 +67,35 @@ const PUERTOS={'ddj-400':'DDJ-400','ddj-flx4':'DDJ-FLX4','ddj-sb3':'PIONEER DDJ-
    const off=!A.slip;A.pause();return{on,off}});
  ok('Pads 5-8 (DDJ-400): ROLL ¼ mientras se pulsa',fx.on&&fx.off,JSON.stringify(fx));
 
+ // 3b) scratch: tocar el jog para, girar mueve el tema (adelante y atrás, con sonido) y al soltar sigue
+ const sc=await ev(async()=>{plug(['DDJ-400']);hookInputs();const P=devProf['DDJ-400'],A=decks[0],dev='DDJ-400';const sl=ms=>new Promise(r=>setTimeout(r,ms));
+   const touch=keyFor(P,'A.jogtouch'),jog=Object.keys(P.map).find(k=>P.map[k]==='A.jog|c64'&&k.endsWith(':34'));
+   A.seek(10);if(!A.playing)A.play();await sl(300);send(dev,touch,1);await sl(50);const held=!!A.scr&&!A.playing,p0=A.offset;
+   const rms=()=>{const d=new Float32Array(A.an.fftSize);A.an.getFloatTimeDomainData(d);return Math.sqrt(d.reduce((a,x)=>a+x*x,0)/d.length)};
+   let lf=0;for(let i=0;i<40;i++){send(dev,jog,67);await sl(5);if(i===30)lf=rms()}await sl(120);const p1=A.offset;
+   let lb=0,rev=false;for(let i=0;i<40;i++){send(dev,jog,61);await sl(5);if(i===30){lb=rms();rev=!!A.scr?.src&&A.scr.src.buffer===A.revBuf}}await sl(120);const p2=A.offset;
+   send(dev,touch,0);await sl(80);const resumed=A.playing,p3=A.position;A.pause();
+   return{held,fwd:p1-p0,back:p2-p1,lf,lb,rev,resumed,p2,p3}});
+ ok('Scratch (DDJ-400): tocar el jog para el disco',sc.held);
+ ok('Scratch: girar adelante mueve el tema 0,3 s y suena',Math.abs(sc.fwd-.3)<.12&&sc.lf>.005,`${sc.fwd.toFixed(3)} s · nivel ${sc.lf.toFixed(3)}`);
+ ok('Scratch: girar atrás suena al revés',Math.abs(sc.back+.3)<.12&&sc.rev&&sc.lb>.005,`${sc.back.toFixed(3)} s · nivel ${sc.lb.toFixed(3)}`);
+ ok('Scratch: al soltar sigue sonando desde ahí',sc.resumed&&Math.abs(sc.p3-sc.p2)<.15,`${sc.p2.toFixed(2)} → ${sc.p3.toFixed(2)} s`);
+ const box=await p.locator('.deck').nth(1).locator('.jog').boundingBox();
+ const m0=await ev(()=>{decks[1].seek(5);return decks[1].position});
+ await p.mouse.move(box.x+box.width/2,box.y+box.height/2);await p.mouse.down();
+ for(let i=0;i<20;i++){await p.mouse.move(box.x+box.width/2+(i+1)*5,box.y+box.height/2);await p.waitForTimeout(12)}
+ await p.waitForTimeout(150);const mid=await ev(()=>!!decks[1].scr);await p.mouse.up();await p.waitForTimeout(80);
+ const m1=await ev(()=>({pos:decks[1].position,scr:!!decks[1].scr}));
+ ok('Scratch con el ratón sobre el JOG (arrastrar 100 px ≈ 0,6 s)',mid&&!m1.scr&&Math.abs(m1.pos-m0-.6)<.2,`${(m1.pos-m0).toFixed(2)} s`);
+ const pm=await ev(async()=>{plug(['Party Mix']);hookInputs();const P=devProf['Party Mix'],A=decks[0],sl=ms=>new Promise(r=>setTimeout(r,ms));
+   tap('Party Mix',keyFor(P,'A.scratchmode'));const mode=A.scrMode;A.seek(10);const p0=A.offset;
+   for(let i=0;i<40;i++){send('Party Mix',keyFor(P,'A.jog'),1);await sl(5)}const during=!!A.scr;await sl(350);
+   const r={mode,during,after:!A.scr,moved:A.offset-p0};tap('Party Mix',keyFor(P,'A.scratchmode'));return r});
+ ok('Party Mix (jog sin sensor): botón SCRATCH y el jog hace scratch',pm.mode&&pm.during&&pm.after&&Math.abs(pm.moved-40*1.8/340)<.08,JSON.stringify(pm));
+ const nv=await ev(async()=>{plug(['DDJ-400']);hookInputs();const P=devProf['DDJ-400'],A=decks[0];document.querySelector('.deck .vin').click();
+   send('DDJ-400',keyFor(P,'A.jogtouch'),1);const scr=!!A.scr;send('DDJ-400',keyFor(P,'A.jogtouch'),0);document.querySelector('.deck .vin').click();return{scr,vinyl:A.vinyl}});
+ ok('Con VINYL apagado, tocar el jog no hace scratch',!nv.scr&&nv.vinyl,JSON.stringify(nv));
+
  // 4) MIDI Learn tiene prioridad sobre el mapeo listo
  const learn=await ev(async()=>{plug(['DDJ-400']);hookInputs();const P=devProf['DDJ-400'];const sub=keyFor(P,'A.pfl');
    learning=true;learnTarget=document.querySelector('[data-ctl="B.pfl"]');send('DDJ-400',sub,1);learning=false;
