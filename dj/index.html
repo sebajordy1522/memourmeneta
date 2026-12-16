@@ -792,6 +792,8 @@ class Deck{
       this.peaks=r.peaks;this.drawOverview();this.setVideo(track);
       this.ui.ttl.textContent=(track.artist?track.artist+' – ':'')+track.title;this.ui.dur.textContent=fmt(buf.duration);
       this.updateInfo();this.updateCueUI();this.fx&&this.fx.onBpm();lastLoaded=this;renderSuggestions();renderLib();
+      this.stemPartial=!!sb&&stems.pbUid===track.uid&&sb===stems.pb;
+      if(stems.cur&&stems.cur.uid===track.uid)stems.prio(track,0,!sb);
       if(!sb&&stemsCfg.auto)stems.request(track);this.updateStemUI();
       return true;
     }catch(e){console.error(e);if(tok===this.loadTok)this.ui.ttl.textContent=this.track?prevTitle:'Error al leer el archivo';toast('No se pudo leer el audio de: '+track.title);return false}
@@ -803,7 +805,11 @@ class Deck{
   toggleStem(i){if(!this.stemsReady())return this.requestStems();this.stemOn[i]=!this.stemOn[i];this.applyStems()}
   stemPreset(arr){if(!this.stemsReady())return this.requestStems();const same=arr.every((v,i)=>!!v===this.stemOn[i]);this.stemOn=same?[true,true,true,true]:arr.map(Boolean);this.applyStems()}
   requestStems(){if(!this.track)return toast('Carga primero un tema en el deck '+this.id);const st=stems.status[this.track.uid];if(st&&(st.st==='cola'||st.st==='separando'))return toast('Separando stems… '+Math.round((st.p||0)*100)+'%');stems.request(this.track)}
-  onStemsReady(track,sb){if(!this.track||this.track.uid!==track.uid||this.stemsReady())return;this.swapBuffer(sb);this.applyStems();toast(`🎚️ Stems listos en el deck ${this.id}: ya puedes quitar voz o batería`)}
+  onStemsReady(track,sb){if(!this.track||this.track.uid!==track.uid||(this.stemsReady()&&!this.stemPartial))return;const was=this.stemPartial;this.stemPartial=false;
+    if(this.buffer!==sb)this.swapBuffer(sb);this.applyStems();this.updateStemUI();toast(was?`🎚️ Stems completos en el deck ${this.id}`:`🎚️ Stems listos en el deck ${this.id}: ya puedes quitar voz o batería`)}
+  onStemsPartial(nb,first){const was=this.stemsReady();this.stemPartial=true;this.swapBuffer(nb);if(!was)this.applyStems(true);this.updateStemUI();
+    if(!was)toast(`🎚️ Deck ${this.id}: stems al vuelo. Ya puedes quitar voz o batería donde está sonando; el resto se separa mientras tocas`)}
+  dropPartial(){this.stemPartial=false;this.stemOn=[true,true,true,true];this.applyStems(true)}
   swapBuffer(nb){
     // Cambia al audio separado en el mismo instante, sin parar la música.
     if(!this.playing||!this.src||this.loop||this.bendDir||this.slip){const pl=this.playing;if(pl)this.pause();this.buffer=nb;this.revBuf=null;if(pl)this.play();return}
@@ -816,9 +822,9 @@ class Deck{
   updateStemUI(){
     const ready=this.stemsReady(),st=this.track&&stems.status[this.track.uid],busy=st&&(st.st==='cola'||st.st==='separando');
     this.ui.stemBtns.forEach((b,i)=>{b.classList.toggle('on',ready&&this.stemOn[i]);b.classList.toggle('off',ready&&!this.stemOn[i])});
-    this.ui.stGo.hidden=ready||busy||!this.track;this.ui.stBar.hidden=!busy;
+    this.ui.stGo.hidden=ready||busy||!this.track;this.ui.stBar.hidden=!busy;this.el.classList.toggle('stemPart',!!(ready&&this.stemPartial));
     if(busy)this.ui.stBar.firstChild.style.width=Math.round((st.p||0)*100)+'%';
-    this.ui.stStatus.textContent=!this.track?'':ready?'':busy?(st.st==='cola'?'En cola…':(st.msg||'Separando… '+Math.round((st.p||0)*100)+'%')):st&&st.st==='error'?'Error al separar':'';
+    this.ui.stStatus.textContent=!this.track?'':ready&&this.stemPartial&&busy?`Stems al vuelo · ${Math.round((st.p||0)*100)}% separado`:ready?'':busy?(st.st==='cola'?'En cola…':(st.msg||'Separando… '+Math.round((st.p||0)*100)+'%')):st&&st.st==='error'?'Error al separar':'';
   }
   setVideo(track){
     const v=this.video;if(this.videoUrl){URL.revokeObjectURL(this.videoUrl);this.videoUrl=null}
@@ -909,7 +915,7 @@ class Deck{
   }
   pause(){if(!this.playing)return;this.endBend();this.offset=this.position;this.token++;try{this.src.stop()}catch(e){}this.src.disconnect();this.src=null;this.playing=false;this.ui.play.classList.remove('on')}
   toggle(){this.playing?this.pause():this.play()}
-  seek(t){if(!this.buffer)return;t=clamp(t,0,this.buffer.duration-.01);if(this.loop&&(t<this.loop.start||t>this.loop.end))this.clearLoop();
+  seek(t){if(!this.buffer)return;if(this.track&&stems.cur&&stems.cur.uid===this.track.uid)stems.prio(this.track,t);t=clamp(t,0,this.buffer.duration-.01);if(this.loop&&(t<this.loop.start||t>this.loop.end))this.clearLoop();
     if(this.playing){this.pause();this.offset=t;this.play()}else this.offset=t}
   cue(){if(!this.buffer)return;if(this.playing){this.pause();this.offset=this.cuePoint}else{this.cuePoint=this.quant(this.offset)}}
   quant(t){if(!this.bpm)return t;return this.grid+Math.round((t-this.grid)/this.beat)*this.beat}
@@ -1451,6 +1457,7 @@ const stemsCfg=Object.assign({ortBase:'https://cdn.jsdelivr.net/npm/onnxruntime-
 const saveStemsCfg=()=>localStorage.setItem('fusiondj.stemsCfg',JSON.stringify(stemsCfg));
 function stemIcon(t){const st=stems.status[t.uid];if(!st)return'';if(st.st==='listo')return'<span title="Stems listos">🎚️ </span>';if(st.st==='error')return'<span title="Error al separar">⚠️ </span>';return`<span title="Separando stems">⏳${st.st==='separando'?Math.round((st.p||0)*100)+'% ':' '}</span>`}
 const stems={
+  inPlace:false,
   w:null,ready:null,device:'',status:{},mem:new Map(),queue:[],busy:false,jid:0,cb:{},cur:null,
   worker(){
     if(this.w)return this.w;
@@ -1461,6 +1468,7 @@ const stems={
       else if(m.type==='ready'){this.device=m.device;engineMsg('Motor listo · '+m.device,true);this._res&&this._res()}
       else if(m.type==='progress'){if(this.cur)this.setStatus(this.cur.uid,'separando',m.p)}
       else if(m.type==='warn')console.warn(m.msg);
+      else if(m.type==='partial')this.onPartial(m);
       else if(m.type==='error'&&!this.device&&this._rej&&m.id==null){this._rej(new Error(m.msg))}
       if(m.id!=null&&this.cb[m.id]&&['done','loaded','keys','cleared','error'].includes(m.type)){const f=this.cb[m.id];delete this.cb[m.id];f(m)}};
     this.w.onerror=e=>{const err=new Error(e.message||'No se pudo iniciar el motor de stems');engineMsg('Motor: error · '+err.message);this._rej&&this._rej(err);Object.values(this.cb).forEach(f=>f({type:'error',msg:err.message}));this.cb={}};
@@ -1480,6 +1488,7 @@ const stems={
   build(arr,sr){const b=ctx.createBuffer(8,arr[0][0].length,sr||44100);arr.forEach((pair,i)=>{b.copyToChannel(pair[0],2*i);b.copyToChannel(pair[1],2*i+1)});return b},
   async cached(track,force){
     if(this.mem.has(track.uid))return this.mem.get(track.uid);
+    if(this.pb&&this.pbUid===track.uid)return this.pb; // stems a medio separar
     if(!force&&this.status[track.uid]&&this.status[track.uid].st!=='listo')return null;
     if(!window.indexedDB||typeof Worker==='undefined')return null;
     const m=await this.call({type:'load',uid:track.uid});if(m.none||m.type==='error')return null;
@@ -1488,6 +1497,23 @@ const stems={
   async refreshKeys(){try{const m=await this.call({type:'keys'});(m.keys||[]).forEach(k=>{if(!this.status[k])this.status[k]={st:'listo'}});renderLib()}catch(e){}},
   request(track){const st=this.status[track.uid];if(st&&st.st!=='error'&&(st.st!=='listo'||this.mem.has(track.uid))){if(st.st==='listo'){this.cached(track).then(b=>b&&decks.forEach(d=>d.onStemsReady(track,b)))}return}
     this.setStatus(track.uid,'cola',0);this.queue.push(track);this.pump()},
+  /* stems al vuelo: cada tramo separado se escribe en un búfer de 8 canales. Lo que falta suena con la mezcla
+     original en el canal «melodía», así la música nunca se corta; los decks cambian a él sin saltos. */
+  onPartial(m){
+    const c=this.cur;if(!c||m.job!==c.job)return;const uid=c.uid;c.covered=m.covered;
+    const want=decks.some(d=>d.track&&d.track.uid===uid);if(!want&&!this.pb)return;
+    const len=c.mix.length,prev=this.pbUid===uid?this.pb:null;
+    // Chrome y Edge oyen los cambios de un búfer que ya suena: se escribe solo el tramo nuevo (sin copiar todo el tema)
+    if(prev&&this.inPlace){m.ch.forEach((a,i)=>prev.copyToChannel(a,i,m.start));if(m.fresh)(c.ranges=c.ranges||[]).push([m.start/44100,(m.start+m.ch[0].length)/44100]);decks.forEach(d=>{if(d.track&&d.track.uid===uid&&d.buffer!==prev)d.onStemsPartial(prev,false);else if(d.track&&d.track.uid===uid)d.updateStemUI()});return}
+    const nb=ctx.createBuffer(8,len,44100);
+    if(prev){for(let i=0;i<8;i++)nb.copyToChannel(prev.getChannelData(i),i)}
+    else{nb.copyToChannel(c.mix.getChannelData(0),6);nb.copyToChannel(c.mix.numberOfChannels>1?c.mix.getChannelData(1):c.mix.getChannelData(0),7)}
+    m.ch.forEach((a,i)=>nb.copyToChannel(a,i,m.start));
+    const first=!prev;this.pb=nb;this.pbUid=uid;
+    if(m.fresh)(c.ranges=c.ranges||[]).push([m.start/44100,(m.start+m.ch[0].length)/44100]);
+    decks.forEach(d=>{if(d.track&&d.track.uid===uid)d.onStemsPartial(nb,first)});
+  },
+  prio(track,pos,resend){const c=this.cur;if(c&&c.uid===track.uid&&c.job)this.worker().postMessage({type:'prio',job:c.job,start:pos,resend:!!resend})},
   async pump(){
     if(this.busy)return;this.busy=true;
     while(this.queue.length){
@@ -1496,16 +1522,19 @@ const stems={
         const cachedB=await this.cached({uid},true).catch(()=>null);
         if(cachedB){this.setStatus(uid,'listo',1);decks.forEach(d=>d.onStemsReady(track,cachedB));continue}
         this.setStatus(uid,'separando',0,'Preparando motor…');await this.init();
-        this.cur={uid};this.setStatus(uid,'separando',0);
+        this.cur={uid,mix:null,job:0,covered:0};this.setStatus(uid,'separando',0);
         const buf=await ctx.decodeAudioData(await track.file.arrayBuffer()),b44=await to44k(buf);
         const L=b44.getChannelData(0).slice(),R=(b44.numberOfChannels>1?b44.getChannelData(1):b44.getChannelData(0)).slice();
-        const m=await this.call({type:'separate',uid,left:L,right:R},[L.buffer,R.buffer]);
+        this.cur.mix=b44;const dk=decks.find(d=>d.track&&d.track.uid===uid);
+        const job=this.jid+1;this.cur.job=job; // el id que usará call()
+        const m=await this.call({type:'separate',uid,left:L,right:R,start:dk?dk.position:0,partial:true,chunk:stemsCfg.chunk},[L.buffer,R.buffer]);
         if(m.type==='error')throw new Error(m.msg);
-        const sb=this.build(m.stems,44100);this.remember(uid,sb);this.setStatus(uid,'listo',1);
+        let sb;if(this.pb&&this.pbUid===uid){sb=this.pb;this.pb=null;this.pbUid=null}else sb=this.build(m.stems,44100);
+        this.remember(uid,sb);this.setStatus(uid,'listo',1);
         console.info(`Stems de «${track.title}» en ${(m.ms/1000).toFixed(1)} s (${this.device})`);
         decks.forEach(d=>d.onStemsReady(track,sb));
         if(!decks.some(d=>d.track&&d.track.uid===uid))toast('🎚️ Stems listos: '+track.title);
-      }catch(err){console.warn(err);this.setStatus(uid,'error');toast('No se pudieron separar los stems: '+err.message)}
+      }catch(err){console.warn(err);if(this.pbUid===uid){this.pb=null;this.pbUid=null;decks.forEach(d=>{if(d.track&&d.track.uid===uid&&d.stemPartial)d.dropPartial()})}this.setStatus(uid,'error');toast('No se pudieron separar los stems: '+err.message)}
       this.cur=null;
     }
     this.busy=false;
@@ -1521,6 +1550,9 @@ $('#stemAuto').checked=!!stemsCfg.auto;$('#stemAuto').onchange=e=>{stemsCfg.auto
 $('#stemBatch').onclick=()=>{const l=filtered().filter(t=>{const st=stems.status[t.uid];return!st||st.st==='error'});if(!l.length)return toast('Todos los temas de la lista ya tienen stems (o están en cola)');l.forEach(t=>stems.request(t));toast(`${l.length} temas en cola para separar`)};
 $('#stemClear').onclick=async()=>{if(!confirm('¿Borrar todos los stems guardados? Habrá que volver a separarlos.'))return;await stems.call({type:'clear'});for(const k in stems.status)if(stems.status[k].st==='listo')delete stems.status[k];stems.mem.clear();renderLib();toast('Stems guardados borrados')};
 stems.refreshKeys();
+// ¿el navegador oye los cambios en un búfer que ya está sonando? (Chrome sí; otros copian el búfer al empezar)
+(async()=>{try{const oc=new OfflineAudioContext(1,4410,44100),b=oc.createBuffer(1,4410,44100),s=oc.createBufferSource();s.buffer=b;s.connect(oc.destination);s.start();
+  oc.suspend(1024/44100).then(()=>{b.copyToChannel(new Float32Array(4410).fill(.5),0);oc.resume()});const d=(await oc.startRendering()).getChannelData(0);stems.inPlace=d[3000]>.4}catch(e){}})();
 
 /* ================= VÍDEO / VISUALES / PROYECTOR ================= */
 const vm=$('#vmix'),vg=vm.getContext('2d');let proj=null,projCtx=null,vFrame=0;

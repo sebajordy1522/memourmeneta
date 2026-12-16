@@ -56,6 +56,7 @@ Cada deck tiene la fila **STEMS**: pulsa **Separar** y, en segundo plano, un mod
 - Todo pasa **en tu ordenador**: la canción no se sube a ningún sitio.
 - La **primera vez** se descargan el motor (onnxruntime-web, de cdn.jsdelivr.net) y el modelo (**180 MB**, de huggingface.co). Quedan guardados en el navegador.
 - Tiempo: con **tarjeta gráfica (WebGPU)** es mucho más rápido; solo con procesador tarda unas **2–3 veces lo que dura el tema** (12 s de música ≈ 25–30 s). Mientras tanto puedes seguir mezclando.
+- **Stems al vuelo:** no hace falta esperar. Se separa por tramos de 15 s empezando **donde está sonando** (si mueves la aguja, salta a separar desde ahí), y cada tramo se puede usar en cuanto está listo (el deck muestra «Stems al vuelo · 40 % separado»). Lo que aún no está separado suena con la mezcla original, así que quitar la voz ahí todavía no tiene efecto. En Chrome y Edge cada tramo se escribe directamente en el audio que suena; en Safari y Firefox se cambia de búfer sin cortar (usa más memoria con temas largos).
 - Los stems de cada tema se guardan: la próxima vez se cargan al instante (en la biblioteca aparece 🎚️). **Separar todo** prepara la lista entera y **Borrar stems** libera espacio.
 - Memoria: un tema de 5 minutos con stems ocupa unos 400 MB mientras está en el deck.
 - Sirve la app con `python3 servidor.py` (y no con `http.server`): activa los encabezados que permiten usar varios núcleos del procesador.
@@ -95,8 +96,7 @@ Tipos: `delay`, `reverb`, `flanger`, `phaser`, `autofilter`, `crush`, `dist`, `g
 Las rutas `ir` se resuelven respecto al `.json`. Al descargar por URL, el servidor tiene que permitir CORS.
 
 ## Hoja de ruta (siguiente fase)
-- Key lock HQ con detección de golpes (para que la batería no se suavice en modo HQ).
-- Stems en tiempo real (sin esperar a separar), con un modelo más pequeño.
+- Stems con un modelo más pequeño y rápido para equipos lentos.
 - Loops guardados de rekordbox/Serato y cues de Serato en FLAC/M4A (ahora solo MP3).
 - Más mapeos listos.
 - Versión de escritorio (JUCE o Electron) para cargar plugins **VST3/AU** de verdad.

@@ -2,6 +2,11 @@
 import { DemucsProcessor } from './demucs/processor.js';
 
 let ort = null, proc = null, current = null;
+const jobs = {};
+function sendPart(j, k, fresh) {
+  const s0 = k * j.CH, e0 = Math.min(j.n, s0 + j.CH), ch = j.out.map((x) => x.slice(s0, e0));
+  post({ type: 'partial', job: j.id, start: s0, ch, fresh, covered: j.done.reduce((x, y) => x + y, 0) / j.nC }, ch.map((x) => x.buffer));
+}
 const post = (m, t) => self.postMessage(m, t || []);
 
 // --- Caché de stems en IndexedDB (16 bits, la mitad de memoria) ---
@@ -74,14 +79,35 @@ self.onmessage = async (e) => {
         device = 'CPU (' + threads + (threads > 1 ? ' hilos' : ' hilo') + ')';
       }
       post({ type: 'ready', device });
+    } else if (m.type === 'prio') {
+      // el DJ movió la aguja (o cargó el tema): separar primero desde ahí; «resend» vuelve a mandar lo ya separado
+      const j = jobs[m.job]; if (!j) return;
+      j.prio = Math.min(j.nC - 1, Math.max(0, Math.floor(m.start * 44100 / j.CH)));
+      if (m.resend) for (let k = 0; k < j.nC; k++) if (j.done[k]) sendPart(j, k, false);
     } else if (m.type === 'separate') {
+      // Por tramos de ~15 s (con 1,5 s de contexto a cada lado), empezando donde está sonando:
+      // cada tramo se manda en cuanto está listo, así los stems se pueden usar sin esperar al tema entero.
       current = m.id;
-      const t0 = performance.now();
-      const r = await proc.separate(m.left, m.right);
+      const t0 = performance.now(), L = m.left, R = m.right, n = L.length, SR = 44100;
+      const CH = Math.round(SR * (m.chunk || 15)), M = Math.round(SR * 1.5), nC = Math.max(1, Math.ceil(n / CH));
+      const out = Array.from({ length: 8 }, () => new Float32Array(n));
+      const j = jobs[m.id] = { id: m.id, CH, nC, n, out, done: new Uint8Array(nC), prio: Math.min(nC - 1, Math.max(0, Math.floor((m.start || 0) * SR / CH))) };
       const order = ['vocals', 'drums', 'bass', 'other'];
-      const stems = order.map((k) => [r[k].left, r[k].right]);
-      if (m.uid) { try { await tx('readwrite', (st) => st.put({ sr: 44100, len: stems[0][0].length, ch: stems.flat().map(toInt16), date: Date.now() }, m.uid)); } catch (err) { post({ type: 'warn', msg: 'No se pudieron guardar los stems: ' + err.message }); } }
-      post({ type: 'done', id: m.id, stems, ms: performance.now() - t0 }, stems.flat().map((a) => a.buffer));
+      for (let left = nC; left > 0; left--) {
+        let k = -1; for (let i = j.prio; i < nC; i++) if (!j.done[i]) { k = i; break; }
+        if (k < 0) for (let i = 0; i < nC; i++) if (!j.done[i]) { k = i; break; }
+        const s0 = k * CH, e0 = Math.min(n, s0 + CH), a = nC > 1 ? Math.max(0, s0 - M) : 0, b = nC > 1 ? Math.min(n, e0 + M) : n;
+        const base = nC - left;
+        proc.onProgress = (p) => post({ type: 'progress', id: current, p: Math.min(1, (base + p.progress) / nC) });
+        const r = await proc.separate(L.slice(a, b), R.slice(a, b));
+        order.forEach((key, t) => { out[2 * t].set(r[key].left.subarray(s0 - a, e0 - a), s0); out[2 * t + 1].set(r[key].right.subarray(s0 - a, e0 - a), s0); });
+        j.done[k] = 1;
+        if (m.partial && nC > 1) sendPart(j, k, true);
+      }
+      delete jobs[m.id];
+      const stems = [0, 1, 2, 3].map((t) => [out[2 * t], out[2 * t + 1]]);
+      if (m.uid) { try { await tx('readwrite', (st) => st.put({ sr: 44100, len: n, ch: out.map(toInt16), date: Date.now() }, m.uid)); } catch (err) { post({ type: 'warn', msg: 'No se pudieron guardar los stems: ' + err.message }); } }
+      post({ type: 'done', id: m.id, stems, ms: performance.now() - t0 }, out.map((a) => a.buffer));
       current = null;
     }
   } catch (err) {
