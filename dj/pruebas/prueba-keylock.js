@@ -37,7 +37,7 @@ const results=[];const ok=(name,cond,info='')=>{results.push([cond?'PASA':'FALLA
  const tab=k=>Object.entries(m[k].pureza).map(([a,v])=>`${a}:${v}dB`).join(' ');
  ok('HQ: acorde limpio en cambios grandes (≥ 35 dB en 0,8 · 0,89 · 1,12 · 1,25)',Object.values(m.hq.pureza).every(v=>v>=35),'HQ '+tab('hq')+' · Normal '+tab('normal'));
  ok('HQ supera a Normal en pureza por más de 20 dB',Object.keys(m.hq.pureza).every(a=>m.hq.pureza[a]-m.normal.pureza[a]>20));
- ok('Normal mantiene mejor la pegada de los golpes (por eso «Auto»)',m.normal.golpes>m.hq.golpes,`nitidez Normal ${m.normal.golpes} · HQ ${m.hq.golpes}`);
+ ok('HQ conserva la pegada de los golpes (detección de golpes)',m.hq.golpes>=.75&&m.hq.golpes>=m.normal.golpes-.08,`nitidez HQ ${m.hq.golpes} · Normal ${m.normal.golpes} (sin detección HQ daba 0,56)`);
  ok('Latencia de HQ = la que usa SYNC para compensar',Math.abs(m.hq.lat-m.PS_HQ_LAT)<=8,`medida ${m.hq.lat} · esperada ${m.PS_HQ_LAT} muestras (Normal: medida ${m.normal.lat}, fórmula ${Math.round(m.psLat1)})`);
  ok('Key lock HQ: tema a +20% sigue en 440 Hz',Math.abs(m.hq.tono-440)<2,m.hq.tono+' Hz (Normal: '+m.normal.tono+' Hz)');
  // 2) en la app: Auto elige el motor según el rango de tempo, cambio sin cortar

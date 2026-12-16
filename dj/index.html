@@ -351,15 +351,17 @@ const PS_CODE=`class FusionPitch extends AudioWorkletProcessor{
   }
 }
 registerProcessor('fusion-pitch',FusionPitch);
-// Alta calidad: vocoder de fase (STFT 4096, solape 4) con bloqueo de fase en los picos (Laroche-Dolson).
+// Alta calidad: vocoder de fase (STFT 4096, solape 4) con bloqueo de fase en los picos (Laroche-Dolson)
+// y detección de golpes: en un golpe, los bins que lo forman retoman la fase del original para no suavizarlo.
 // Mejor para cambios grandes de tempo; latencia fija de 4096 muestras (~93 ms, SYNC la compensa).
+const TRT=.5,TRB=2; // detección de golpes: proporción de bins que se duplican · cuánto debe crecer un bin para tomar la fase del golpe
 class FusionPitchHQ extends AudioWorkletProcessor{
   static get parameterDescriptors(){return[{name:'ratio',defaultValue:1,minValue:.5,maxValue:2,automationRate:'k-rate'}]}
   constructor(){super();const N=4096,O=4,H=N/O;this.N=N;this.O=O;this.H=H;this.L=N-H;this.rover=this.L;
     this.win=new Float64Array(N);for(let i=0;i<N;i++)this.win[i]=.5-.5*Math.cos(2*Math.PI*i/N);
     this.rev=new Uint32Array(N);for(let i=0,b=Math.log2(N);i<N;i++){let r=0;for(let k=0;k<b;k++)r|=((i>>k)&1)<<(b-1-k);this.rev[i]=r}
     this.cs=new Float64Array(N/2);this.sn=new Float64Array(N/2);for(let i=0;i<N/2;i++){this.cs[i]=Math.cos(2*Math.PI*i/N);this.sn[i]=-Math.sin(2*Math.PI*i/N)}
-    const K=N/2+1;this.ch=[0,1].map(i=>({rv:this.L+i*(H>>1),inF:new Float64Array(N),outF:new Float64Array(N),acc:new Float64Array(2*N),last:new Float64Array(K),sum:new Float64Array(K)}));
+    const K=N/2+1;this.ch=[0,1].map(i=>({rv:this.L+i*(H>>1),inF:new Float64Array(N),outF:new Float64Array(N),acc:new Float64Array(2*N),last:new Float64Array(K),sum:new Float64Array(K),pm:new Float64Array(K),pre:new Float64Array(K),tr:0}));
     this.re=new Float64Array(N);this.im=new Float64Array(N);this.mag=new Float64Array(K);this.ph=new Float64Array(K);this.fr=new Float64Array(K);
     this.sm=new Float64Array(K);this.sf=new Float64Array(K);this.src=new Int32Array(K);this.dph=new Float64Array(K)}
   fft(re,im,inv){const N=this.N,rv=this.rev;
@@ -376,12 +378,21 @@ class FusionPitchHQ extends AudioWorkletProcessor{
       d-=k*exp;d-=TP*Math.round(d/TP);fr[k]=k+d*O/TP}
     sm.fill(0);sf.fill(0);src.fill(-1);
     for(let k=0;k<K;k++){const j=Math.round(k*p);if(j>=K)break;if(mag[k]>sm[j]){sf[j]=fr[k]*p;src[j]=k}sm[j]+=mag[k]}
+    // golpes: si la energía sube de golpe, durante los O cuadros que el golpe pasa por la ventana
+    // los bins que crecieron toman la fase del análisis (con el retardo de grupo del golpe): el golpe queda en su sitio
+    // detección: proporción de bins por encima de ~500 Hz que crecen más del doble (un golpe sube todo el espectro; un tono no)
+    let up=0,cnt=0,e=0;for(let k=48;k<K;k++)e+=mag[k];const fl=e*1e-4/K;for(let k=48;k<K;k++){if(mag[k]>fl){cnt++;if(mag[k]>2*c.pm[k]+fl)up++}}
+    if(cnt>40&&up>TRT*cnt&&c.tr<=0){c.tr=O;c.pre.set(c.pm)}
+    let gd=0,rst=null;
+    if(c.tr>0){c.tr--;let sx=0,sy=0;for(let k=1;k<K-1;k++){if(mag[k]<=TRB*c.pre[k])continue;let d=ph[k+1]-ph[k]+Math.PI;d-=TP*Math.round(d/TP);sx+=mag[k]*Math.cos(d);sy+=mag[k]*Math.sin(d)}gd=Math.atan2(sy,sx);rst=true}
+    c.pm.set(mag);
     // fase: cada bin acumula su avance; los que no son pico copian la relación de fase de su pico más cercano (bloqueo de fase)
     const pkL=this.pkL||(this.pkL=new Int32Array(K)),pkR=this.pkR||(this.pkR=new Int32Array(K)),isP=this.isP||(this.isP=new Uint8Array(K));
     for(let k=0;k<K;k++){c.sum[k]+=(sf[k]-k)*TP/O+k*exp;c.sum[k]-=TP*Math.round(c.sum[k]/TP);isP[k]=sm[k]>0&&(k===0||sm[k]>=sm[k-1])&&(k===K-1||sm[k]>sm[k+1])?1:0}
     let last=-1;for(let k=0;k<K;k++){if(isP[k])last=k;pkL[k]=last}last=-1;for(let k=K-1;k>=0;k--){if(isP[k])last=k;pkR[k]=last}
     for(let k=0;k<K;k++){if(sm[k]===0){re[k]=0;im[k]=0;continue}let a=c.sum[k];
       if(!isP[k]){const l=pkL[k],r=pkR[k],q=l<0?r:r<0?l:(k-l<=r-k?l:r);if(q>=0&&src[q]>=0&&src[k]>=0)a=c.sum[q]+(ph[src[k]]-ph[src[q]])+Math.PI*((k-q)-(src[k]-src[q]))}
+      if(rst&&src[k]>=0&&mag[src[k]]>TRB*c.pre[src[k]]){const q=src[k];a=ph[q]+Math.PI*q+(k-q)*gd-Math.PI*k;c.sum[k]=a}
       re[k]=sm[k]*Math.cos(a);im[k]=sm[k]*Math.sin(a)}
     for(let k=1;k<N/2;k++){re[N-k]=re[k];im[N-k]=-im[k]}
     this.fft(re,im,true);
@@ -685,7 +696,7 @@ class Deck{
         <select class="rng adv"><option value="0.08">±8%</option><option value="0.16">±16%</option><option value="0.5">±50%</option></select><button class="rst">0</button></div>
       <div class="row adv"><button class="kl" data-ctl="${d}.keylock" title="Cambia el tempo sin cambiar el tono">🔒 KEY LOCK</button>
         <span class="muted" style="margin-left:6px">Tono</span><button data-ctl="${d}.key.down">−</button><span class="ks">0</span><button data-ctl="${d}.key.up">+</button>
-        <button data-ctl="${d}.key.reset" title="Volver al tono original">0</button><select class="klm" title="Motor del key lock · Auto: alta calidad cuando el rango de tempo es ±16% o más · Normal: el mejor para batería y cambios pequeños · HQ: el más limpio para voces y melodías"><option value="auto">Auto</option><option value="normal">Normal</option><option value="hq">HQ</option></select><button data-ctl="${d}.key.sync" title="Ajusta el tono para que case armónicamente con el otro deck">KEY SYNC</button></div>
+        <button data-ctl="${d}.key.reset" title="Volver al tono original">0</button><select class="klm" title="Motor del key lock · Auto: alta calidad cuando el rango de tempo es ±16% o más · Normal: el más ligero, ideal para cambios pequeños · HQ: el más limpio para voces y melodías, y conserva la pegada de la batería"><option value="auto">Auto</option><option value="normal">Normal</option><option value="hq">HQ</option></select><button data-ctl="${d}.key.sync" title="Ajusta el tono para que case armónicamente con el otro deck">KEY SYNC</button></div>
       <div class="fx row"><strong>FX</strong><select class="fxSel" style="max-width:150px"></select><button data-ctl="${d}.fx.on" class="fxOn">ON</button><button data-ctl="${d}.fx.next" title="Siguiente efecto">⟳</button>
         <label>Mezcla<input type="range" class="fxAmt" min="0" max="100" value="50" data-ctl="${d}.fx.amt"></label>
         <label class="adv">Parámetro<input type="range" class="fxPar" min="0" max="100" value="50" data-ctl="${d}.fx.param"></label></div>`;
