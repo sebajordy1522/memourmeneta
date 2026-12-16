@@ -5,6 +5,10 @@ on:
   workflow_dispatch:
   push:
     paths: ['dj/puente-vst/**', '.github/workflows/puente-vst.yml']
+# una sola ejecución por rama: un cambio nuevo cancela la anterior (las etiquetas de versión no se cancelan)
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 jobs:
   compilar:
     strategy:
@@ -12,7 +16,7 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, nombre: windows }
-          - { os: macos-latest,   nombre: macos }
+          - { os: macos-15-intel,   nombre: macos }
           - { os: ubuntu-24.04,   nombre: linux }
     runs-on: ${{ matrix.os }}
     steps:

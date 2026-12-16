@@ -1,4 +1,5 @@
 # Instaladores todo en uno de FusiónDJ (app de escritorio + Puente VST dentro).
+# - macOS se compila en un runner Intel (hay más disponibles que ARM) como app universal: Intel y Apple Silicon.
 # - En cada cambio de dj/escritorio o dj/puente-vst: se generan y quedan en «Actions» → la ejecución → «Artifacts».
 # - Al subir una etiqueta de versión (git tag v1.0.0 && git push origin v1.0.0): se publican en «Releases»
 #   y las apps ya instaladas se actualizan solas (Windows y Linux; en Mac avisa y abre la descarga).
@@ -10,6 +11,10 @@ on:
     branches: ['**']
     tags: ['v*']
     paths: ['dj/**', '.github/workflows/instaladores.yml']
+# una sola ejecución por rama: un cambio nuevo cancela la anterior (las etiquetas de versión no se cancelan)
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ !startsWith(github.ref, 'refs/tags/') }}
 permissions:
   contents: write
 jobs:
@@ -19,7 +24,7 @@ jobs:
       matrix:
         include:
           - { os: windows-latest, sistema: win,   args: --win --x64 }
-          - { os: macos-latest,   sistema: mac,   args: --mac --universal }
+          - { os: macos-15-intel,   sistema: mac,   args: --mac --universal }
           - { os: ubuntu-24.04,   sistema: linux, args: --linux --x64 }
     runs-on: ${{ matrix.os }}
     steps:
