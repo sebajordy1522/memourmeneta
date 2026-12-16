@@ -35,6 +35,8 @@ canvas.zoom{height:90px}canvas.ov{height:34px;margin-top:4px;cursor:pointer}
 .hc{width:42px;padding:8px 0}
 .hc.set{background:#3b2a12;border-color:var(--warn);color:var(--warn)}
 .lp.on,.sl.on{background:#13304a;border-color:var(--a)}
+.dvsrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0}.dvsrow select{width:auto;max-width:240px}
+.dvsm{display:inline-block;width:80px;height:8px;background:#0006;border-radius:4px;overflow:hidden}.dvsm i{display:block;height:100%;width:0;background:var(--a)}
 .sl{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom-width:3px}
 .tempo{display:flex;align-items:center;gap:6px;margin-top:8px}
 .tempo input{flex:1}
@@ -242,6 +244,13 @@ kbd{background:#232b3c;border-radius:3px;padding:0 4px;font-size:11px}
     <div class="compat" id="compat"></div><div class="muted" id="compatTip" style="margin-top:6px"></div></div>
 </section>
 </div>
+
+<section class="panel" style="margin-top:10px" id="dvsPanel">
+  <div class="libtools"><strong>💿 DVS: vinilos o CD con código de tiempo</strong><span class="grow"></span>
+    <button id="dvsScan" title="El navegador solo enseña las tarjetas de sonido si das permiso de micrófono (no se graba nada)">Buscar tarjetas de sonido</button></div>
+  <div id="dvsRows"></div>
+  <div class="muted" style="margin-top:4px">Conecta los platos (o CDJ) a una tarjeta de sonido con entradas (por ejemplo, la de Serato o Traktor), pon el vinilo de control y elige en cada deck la tarjeta y las entradas. El vinilo controla el deck como uno de verdad: velocidad, sentido, scratch y paradas. Funciona en <b>modo relativo</b>: la posición de la aguja no se lee, así que levantarla y soltarla en otra parte no salta (usa los hot cues o la forma de onda). El fader de tempo del deck no se usa mientras el DVS está activo. Si el tema va al revés, pulsa «⇄» (también se corrige solo al empezar).</div>
+</section>
 
 <section class="panel" style="margin-top:10px">
   <div class="libtools adv"><strong>Packs de efectos</strong>
@@ -903,8 +912,11 @@ class Deck{
   scratchMove(sec){if(this.scr)this.scr.acc+=sec}
   scratchTick(){
     const sc=this.scr;if(!sc||!this.buffer)return;const t=ctx.currentTime,dt=Math.max(.004,t-sc.last);sc.last=t;
-    const target=sc.acc/dt;sc.acc=0;sc.vel=sc.vel*.55+target*.45;if(Math.abs(sc.vel)<.01)sc.vel=0;sc.vel=clamp(sc.vel,-8,8);
-    const v=sc.vel,dur=this.buffer.duration;sc.pos=clamp(sc.pos+v*dt,0,dur-.01);this.offset=sc.pos;const dir=Math.sign(v);
+    // DVS: la velocidad ya viene medida del vinilo (sc.dvs); jog/ratón: se calcula de lo que se movió
+    const target=sc.dvs!=null?sc.dvs:sc.acc/dt;sc.acc=0;sc.vel=sc.vel*.55+target*.45;if(Math.abs(sc.vel)<.01)sc.vel=0;sc.vel=clamp(sc.vel,-8,8);
+    const v=sc.vel,dur=this.buffer.duration;sc.pos=clamp(sc.pos+v*dt,0,dur-.01);
+    if(this.loop&&v>0&&sc.pos>=this.loop.end){sc.pos=this.loop.start+(sc.pos-this.loop.end)%(this.loop.end-this.loop.start);this.scratchSrcStop();sc.dir=0}
+    this.offset=sc.pos;const dir=Math.sign(v);
     if(dir!==sc.dir){this.scratchSrcStop();sc.dir=dir;
       if(dir){const src=ctx.createBufferSource(),g=ctx.createGain();g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(1,t+.004);
         src.buffer=dir>0?this.buffer:this.getReversed();src.playbackRate.value=Math.abs(v);src.connect(g);g.connect(this.inputFor(src.buffer));
@@ -955,7 +967,7 @@ class Deck{
     else{this.loop=null;if(this.playing){this.pause();this.offset=target;this.play()}else this.offset=target}
   }
   play(){
-    if(!this.buffer||this.playing)return;resume();this.stopTfx();
+    if(!this.buffer||this.playing||this.scr)return;resume();this.stopTfx();
     if(this.offset>=this.buffer.duration-.05)this.offset=0;
     const s=ctx.createBufferSource();s.buffer=this.buffer;s.playbackRate.value=this.rate;
     if(this.loop){s.loop=true;s.loopStart=this.loop.start;s.loopEnd=this.loop.end}
@@ -968,6 +980,7 @@ class Deck{
   pause(){if(!this.playing)return;this.endBend();this.offset=this.position;this.token++;try{this.src.stop()}catch(e){}this.src.disconnect();this.src=null;this.playing=false;this.ui.play.classList.remove('on')}
   toggle(){this.playing?this.pause():this.play()}
   seek(t){if(!this.buffer)return;if(this.track&&stems.cur&&stems.cur.uid===this.track.uid)stems.prio(this.track,t);t=clamp(t,0,this.buffer.duration-.01);if(this.loop&&(t<this.loop.start||t>this.loop.end))this.clearLoop();
+    if(this.scr){const sc=this.scr;sc.pos=this.offset=t;this.scratchSrcStop();sc.dir=0;return} // scratch o DVS: salta sin cortar el control
     if(this.playing){this.pause();this.offset=t;this.play()}else this.offset=t}
   cue(){if(!this.buffer)return;if(this.playing){this.pause();this.offset=this.cuePoint}else{this.cuePoint=this.quant(this.offset)}}
   quant(t){if(!this.bpm)return t;return this.grid+Math.round((t-this.grid)/this.beat)*this.beat}
@@ -1719,5 +1732,6 @@ document.addEventListener('keydown',e=>{
   if(act){e.preventDefault();act()}
 });
 </script>
+<script src="dvs.js"></script>
 </body>
 </html>
