@@ -93,7 +93,7 @@
       }
     ],
     "dmg": {
-      "artifactName": "FusionDJ-${version}-mac.${ext}",
+      "artifactName": "FusionDJ-${version}-mac-${arch}.${ext}",
       "title": "FusionDJ ${version}"
     }
   },
