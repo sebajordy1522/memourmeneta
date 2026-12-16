@@ -52,6 +52,12 @@ canvas.zoom{height:90px}canvas.ov{height:34px;margin-top:4px;cursor:pointer}
 .fadrow{display:flex;gap:8px;justify-content:center}
 .pfl{padding:5px 0;font-weight:700}
 .tfx button{font-size:11px;padding:5px 8px}
+.stems button{font-size:11px;padding:5px 8px}
+.stems .st{opacity:.45}
+.stems .st.on{opacity:1;background:#173a26;border-color:var(--ok);color:#c9ffd9}
+.stems .st.off{opacity:1;background:#2a1517;border-color:#7a2c33;color:#ff9aa2;text-decoration:line-through}
+.stStatus{font-size:11px}
+.stbar{height:4px;background:#07090d;border-radius:2px;overflow:hidden;flex:1;min-width:60px}.stbar i{display:block;height:100%;width:0;background:var(--ok)}
 .tfx button.on{background:#3a1f4a;border-color:#c77dff;color:#e9c8ff}
 .onair{background:#ff3b3b;color:#fff;border-radius:4px;padding:1px 6px;font-size:10px;font-weight:800;letter-spacing:.05em;animation:blink 1.4s infinite}
 @keyframes blink{50%{opacity:.55}}
@@ -187,6 +193,18 @@ kbd{background:#232b3c;border-radius:3px;padding:0 4px;font-size:11px}
   </section>
 </div>
 
+<section class="panel" style="margin-top:10px" id="stemPanel">
+  <div class="libtools"><strong>🎚️ Stems con IA: separar voz, batería, bajo y melodía</strong><span class="grow"></span>
+    <span class="pill" id="stemEngine">Motor: sin cargar</span>
+    <button id="stemInit" title="Descarga el modelo HTDemucs (~180 MB) una sola vez; luego funciona sin internet">Preparar motor</button>
+    <button id="stemBatch" title="Separa en segundo plano todos los temas visibles en la biblioteca">Separar los temas de la lista</button>
+    <label class="pill"><input type="checkbox" id="stemAuto"> Separar al cargar en un deck</label>
+    <button id="stemClear" class="adv">Borrar stems guardados</button></div>
+  <div class="stbar" id="stemDl" hidden style="margin:4px 0"><i></i></div>
+  <div class="muted" id="stemInfo">Pulsa «Separar» en un deck (o «Separar los temas de la lista» antes de la sesión). Se procesa en segundo plano mientras mezclas y se guarda: la próxima vez los stems están al instante.
+    Con tarjeta gráfica (WebGPU) tarda una fracción de la canción; solo con procesador puede tardar unas 2-3 veces la duración del tema. Usa bastante memoria (unos 400 MB por tema de 5 min).</div>
+</section>
+
 <div class="vrow">
 <section class="panel">
   <div class="libtools"><strong>🎬 Vídeo y visuales</strong><span class="grow"></span>
@@ -236,6 +254,7 @@ kbd{background:#232b3c;border-radius:3px;padding:0 4px;font-size:11px}
     <p><b>Hot cues:</b> clic = crear/saltar · Mayús+clic = borrar.</p>
     <p><b>CUE:</b> parado = marca el punto · reproduciendo = vuelve al punto y para.</p>
     <p><b>Efectos de deck:</b> BRAKE (frenada de vinilo), BACKSPIN (giro atrás), ECHO OUT (sale con eco), ROLL y CENSOR funcionan <i>mientras mantienes pulsado</i> y al soltar el tema sigue donde iba (modo slip).</p>
+    <p><b>Stems:</b> pulsa <b>Separar</b> en un deck: la IA (HTDemucs) separa voz, batería, bajo y melodía en segundo plano mientras sigues mezclando. Luego activa/silencia cada parte o usa ACAPELLA / INSTRUMENTAL. Los stems se guardan para la próxima vez.</p>
     <p><b>Protección en vivo:</b> si un deck está sonando, cargar otro tema en él pide pulsar «Cargar» dos veces. Las cues se guardan solas por canción.</p>
     <p><b>Vídeo:</b> añade MP4/WebM a la biblioteca. «📺 Proyectar» abre una ventana: arrástrala al proyector y haz doble clic para pantalla completa. No minimices esta ventana mientras proyectas.</p>
     <p><b>Listas:</b> importa crates de Serato (.crate), listas de VirtualDJ (.m3u) y playlists de rekordbox (en el XML). Se emparejan por nombre de archivo.</p>
@@ -528,6 +547,8 @@ function analyzeBuffer(buf,opts,pool){
   return new Promise((resolve,reject)=>{wPending[id]={resolve,reject};w.postMessage({id,mono,sr:buf.sampleRate/f,opts},[mono.buffer])});
 }
 
+const STEM_NAMES=['🎤 VOZ','🥁 BATERÍA','🎸 BAJO','🎹 MELODÍA'],STEM_KEYS=['vocals','drums','bass','other'];
+
 /* ================= DECK ================= */
 class Deck{
   constructor(id,el){
@@ -540,6 +561,8 @@ class Deck{
     this.keylock=false;this.keyShift=0;this.ps=null;this.psOn=false;this.loadTok=0;this.tfxSrc=null;this.slip=null;this.hasVideo=false;
     this.video=document.createElement('video');this.video.muted=true;this.video.playsInline=true;this.video.setAttribute('playsinline','');this.video.preload='auto';
     this.head=g();this.head.connect(this.trim);
+    this.stemSplit=ctx.createChannelSplitter(8);this.stemG=[];this.stemOn=[true,true,true,true];
+    for(let i=0;i<4;i++){const m=ctx.createChannelMerger(2),sg=g();this.stemSplit.connect(m,2*i,0);this.stemSplit.connect(m,2*i+1,1);m.connect(sg);sg.connect(this.head);this.stemG.push(sg)}
     this.trim.connect(this.low);this.low.connect(this.mid);this.mid.connect(this.high);this.high.connect(this.filt);this.filt.connect(this.fxIn);
     this.fxIn.connect(this.dry);this.dry.connect(this.post);this.wet.connect(this.post);this.post.connect(this.an);this.post.connect(this.fader);this.fader.connect(this.xf);this.xf.connect(masterGain);
     this.pflG=g();this.pflG.gain.value=0;this.pflOn=false;this.post.connect(this.pflG);this.pflG.connect(cueBus);
@@ -565,6 +588,11 @@ class Deck{
         <button data-ctl="${d}.brake" title="Frenada de vinilo">BRAKE</button><button data-ctl="${d}.spin" title="Giro hacia atrás y parada">BACKSPIN</button><button data-ctl="${d}.echoout" title="Sale con eco y para el deck">ECHO OUT</button>
         <button data-mom data-act="roll:0.5" data-ctl="${d}.roll2" title="Mantén pulsado: repite 1/2 beat">½</button><button data-mom data-act="roll:0.25" data-ctl="${d}.roll4" title="Mantén pulsado: repite 1/4 de beat">ROLL ¼</button><button data-mom data-act="roll:0.125" data-ctl="${d}.roll8" title="Mantén pulsado: repite 1/8 de beat">⅛</button>
         <button data-mom data-act="censor" data-ctl="${d}.censor" title="Mantén pulsado: suena al revés (para tapar palabras)">CENSOR</button></div>
+      <div class="row stems"><span class="muted" title="Separación de voz, batería, bajo y melodía con IA">STEMS</span>
+        ${STEM_NAMES.map((n,i)=>`<button class="st" data-i="${i}" data-ctl="${d}.stem.${STEM_KEYS[i]}" title="Activa o silencia: ${n}">${n}</button>`).join('')}
+        <button data-ctl="${d}.stem.acapella" title="Solo la voz">ACAPELLA</button><button data-ctl="${d}.stem.instr" title="Todo menos la voz">INSTRUMENTAL</button>
+        <button class="stGo primary" data-ctl="${d}.stem.go" title="Separa este tema en voz, batería, bajo y melodía (IA)">Separar</button>
+        <span class="stStatus muted"></span><span class="stbar" hidden><i></i></span></div>
       <div class="row"><span class="muted">Hot cues</span>${[1,2,3,4].map(i=>`<button class="hc" data-ctl="${d}.hc${i}">${i}</button>`).join('')}
         <span class="muted" style="margin-left:8px">Loop</span>${[1,2,4,8].map(b=>`<button class="lp" data-b="${b}" data-ctl="${d}.loop${b}">${b}</button>`).join('')}</div>
       <div class="tempo"><span class="muted">Tempo</span><input type="range" class="tempoS" min="-100" max="100" value="0" data-ctl="${d}.tempo">
@@ -595,6 +623,11 @@ class Deck{
     q(`[data-ctl="${d}.brake"]`).onclick=()=>this.brake();
     q(`[data-ctl="${d}.spin"]`).onclick=()=>this.backspin();
     q(`[data-ctl="${d}.echoout"]`).onclick=()=>this.echoOut();
+    this.ui.stemBtns=[...el.querySelectorAll('.stems .st')];this.ui.stStatus=q('.stStatus');this.ui.stGo=q('.stGo');this.ui.stBar=q('.stbar');
+    this.ui.stemBtns.forEach((b,i)=>b.onclick=()=>this.toggleStem(i));
+    q(`[data-ctl="${d}.stem.acapella"]`).onclick=()=>this.stemPreset([1,0,0,0]);
+    q(`[data-ctl="${d}.stem.instr"]`).onclick=()=>this.stemPreset([0,1,1,1]);
+    this.ui.stGo.onclick=()=>this.requestStems();
     this.ui.onair=q('.onair');
     el.querySelectorAll('[data-mom]').forEach(b=>{let down=false;const act=b.dataset.act;
       const P=()=>{if(down)return;down=true;b.classList.add('on');this.momPress(act)},Rl=()=>{if(!down)return;down=false;b.classList.remove('on');this.momRelease(act)};
@@ -643,16 +676,43 @@ class Deck{
       if(tok!==this.loadTok)return false;
       const r=await analyzeBuffer(buf,{bpm:track.bpm,peaks:true},'deck');
       if(tok!==this.loadTok)return false;
+      const sb=await stems.cached(track).catch(()=>null);
+      if(tok!==this.loadTok)return false;
       if(this.playing)this.pause();this.stopTfx();this.slip=null;
-      this.buffer=buf;this.revBuf=null;this.track=track;this.offset=0;this.loop=null;this.ui.lp.forEach(b=>b.classList.remove('on'));
+      this.buffer=sb||buf;this.revBuf=null;this.track=track;this.offset=0;this.stemOn=[true,true,true,true];this.applyStems(true);this.loop=null;this.ui.lp.forEach(b=>b.classList.remove('on'));
       this.bpm=r.bpm;this.grid=r.grid;if(!track.bpm)track.bpm=r.bpm;if(!track.dur)track.dur=buf.duration;
       this.keyShift=0;this.ui.ks.textContent='0';this.updateShifter();
       this.cuePoint=r.grid;this.cues=cueStore[track.uid]||(cueStore[track.uid]=[null,null,null,null]);
       this.peaks=r.peaks;this.drawOverview();this.setVideo(track);
       this.ui.ttl.textContent=(track.artist?track.artist+' – ':'')+track.title;this.ui.dur.textContent=fmt(buf.duration);
       this.updateInfo();this.updateCueUI();this.fx&&this.fx.onBpm();lastLoaded=this;renderSuggestions();renderLib();
+      if(!sb&&stemsCfg.auto)stems.request(track);this.updateStemUI();
       return true;
     }catch(e){console.error(e);if(tok===this.loadTok)this.ui.ttl.textContent=this.track?prevTitle:'Error al leer el archivo';toast('No se pudo leer el audio de: '+track.title);return false}
+  }
+  inputFor(b){return b&&b.numberOfChannels===8?this.stemSplit:this.head}
+  watchEnd(s){const tok=++this.token;s.onended=()=>{if(tok===this.token&&this.playing){this.playing=false;this.offset=this.buffer.duration;this.ui.play.classList.remove('on')}}}
+  stemsReady(){return!!this.buffer&&this.buffer.numberOfChannels===8}
+  applyStems(instant){const t=ctx.currentTime;this.stemG.forEach((g,i)=>{const v=this.stemOn[i]?1:0;if(instant){g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(v,t)}else g.gain.setTargetAtTime(v,t,.015)});this.updateStemUI()}
+  toggleStem(i){if(!this.stemsReady())return this.requestStems();this.stemOn[i]=!this.stemOn[i];this.applyStems()}
+  stemPreset(arr){if(!this.stemsReady())return this.requestStems();const same=arr.every((v,i)=>!!v===this.stemOn[i]);this.stemOn=same?[true,true,true,true]:arr.map(Boolean);this.applyStems()}
+  requestStems(){if(!this.track)return toast('Carga primero un tema en el deck '+this.id);const st=stems.status[this.track.uid];if(st&&(st.st==='cola'||st.st==='separando'))return toast('Separando stems… '+Math.round((st.p||0)*100)+'%');stems.request(this.track)}
+  onStemsReady(track,sb){if(!this.track||this.track.uid!==track.uid||this.stemsReady())return;this.swapBuffer(sb);this.applyStems();toast(`🎚️ Stems listos en el deck ${this.id}: ya puedes quitar voz o batería`)}
+  swapBuffer(nb){
+    // Cambia al audio separado en el mismo instante, sin parar la música.
+    if(!this.playing||!this.src||this.loop||this.bendDir||this.slip){const pl=this.playing;if(pl)this.pause();this.buffer=nb;this.revBuf=null;if(pl)this.play();return}
+    const lead=.06,t=ctx.currentTime+lead,pos=this.position+lead*this.rate,old=this.src;
+    if(pos>=nb.duration-.05){this.pause();this.buffer=nb;this.revBuf=null;return}
+    const s=ctx.createBufferSource();s.buffer=nb;s.playbackRate.value=this.rate;s.connect(this.stemSplit);s.start(t,pos);
+    this.token++;try{old.stop(t)}catch(e){}setTimeout(()=>{try{old.disconnect()}catch(e){}},lead*1000+200);
+    this.buffer=nb;this.revBuf=null;this.src=s;this.offset=pos;this.startedAt=t;this.watchEnd(s);
+  }
+  updateStemUI(){
+    const ready=this.stemsReady(),st=this.track&&stems.status[this.track.uid],busy=st&&(st.st==='cola'||st.st==='separando');
+    this.ui.stemBtns.forEach((b,i)=>{b.classList.toggle('on',ready&&this.stemOn[i]);b.classList.toggle('off',ready&&!this.stemOn[i])});
+    this.ui.stGo.hidden=ready||busy||!this.track;this.ui.stBar.hidden=!busy;
+    if(busy)this.ui.stBar.firstChild.style.width=Math.round((st.p||0)*100)+'%';
+    this.ui.stStatus.textContent=!this.track?'':ready?'':busy?(st.st==='cola'?'En cola…':(st.msg||'Separando… '+Math.round((st.p||0)*100)+'%')):st&&st.st==='error'?'Error al separar':'';
   }
   setVideo(track){
     const v=this.video;if(this.videoUrl){URL.revokeObjectURL(this.videoUrl);this.videoUrl=null}
@@ -670,7 +730,7 @@ class Deck{
     for(let c=0;c<b.numberOfChannels;c++){const s=b.getChannelData(c),d=r.getChannelData(c),n=s.length;for(let i=0;i<n;i++)d[i]=s[n-1-i]}
     return this.revBuf=r;
   }
-  playReversed(rate,fromPos){const s=ctx.createBufferSource();s.buffer=this.getReversed();s.playbackRate.value=rate;s.connect(this.head);s.start(0,Math.max(0,this.buffer.duration-fromPos));this.stopTfx();this.tfxSrc=s;return s}
+  playReversed(rate,fromPos){const s=ctx.createBufferSource();s.buffer=this.getReversed();s.playbackRate.value=rate;s.connect(this.inputFor(s.buffer));s.start(0,Math.max(0,this.buffer.duration-fromPos));this.stopTfx();this.tfxSrc=s;return s}
   brake(){
     if(!this.playing||!this.src)return;this.endBend();if(this.loop)this.clearLoop();
     const t=ctx.currentTime,pos=this.position,r=this.rate,dur=clamp(this.beat*2/r,.5,2.5),s=this.src;
@@ -710,8 +770,8 @@ class Deck{
     if(this.offset>=this.buffer.duration-.05)this.offset=0;
     const s=ctx.createBufferSource();s.buffer=this.buffer;s.playbackRate.value=this.rate;
     if(this.loop){s.loop=true;s.loopStart=this.loop.start;s.loopEnd=this.loop.end}
-    s.connect(this.head);s.start(0,this.offset);this.src=s;this.startedAt=ctx.currentTime;this.playing=true;
-    const tok=++this.token;s.onended=()=>{if(tok===this.token&&this.playing){this.playing=false;this.offset=this.buffer.duration;this.ui.play.classList.remove('on')}};
+    s.connect(this.inputFor(this.buffer));s.start(0,this.offset);this.src=s;this.startedAt=ctx.currentTime;this.playing=true;
+    this.watchEnd(s);
     this.ui.play.classList.add('on');lastLoaded=this;
     if(this.track&&!played.includes(this.track.id)){played.push(this.track.id);renderLib()}
     renderSuggestions();
@@ -856,7 +916,7 @@ async function addFiles(files){
     applyMeta(t);library.push(t);queue.push(t);
   }
   if(audio.length)toast(audio.length+' temas añadidos');
-  renderLib();runQueue();
+  renderLib();runQueue();if(typeof stems!=='undefined')stems.refreshKeys();
 }
 function applyMeta(t){const m=meta[t.file.name.toLowerCase()];if(!m)return;if(m.bpm)t.bpm=m.bpm;if(m.key)t.key=m.key;if(m.title)t.title=m.title;if(m.artist)t.artist=m.artist;t.src=m.src}
 async function runQueue(){
@@ -881,7 +941,7 @@ let rq;function renderLib(){cancelAnimationFrame(rq);rq=requestAnimationFrame(_r
 function _renderLib(){
   const l=filtered();$('#libCount').textContent=library.length+' temas';if(!library.length)return;
   selIdx=clamp(selIdx,0,Math.max(0,l.length-1));
-  $('#libBody').innerHTML=l.map((t,i)=>`<tr data-i="${i}" class="${i===selIdx?'sel':''} ${played.includes(t.id)?'played':''}"><td class="t" title="${esc(t.title)}">${esc(t.title)}</td><td class="t">${esc(t.artist)}</td><td>${t.bpm??'…'}</td>
+  $('#libBody').innerHTML=l.map((t,i)=>`<tr data-i="${i}" class="${i===selIdx?'sel':''} ${played.includes(t.id)?'played':''}"><td class="t" title="${esc(t.title)}">${stemIcon(t)}${esc(t.title)}</td><td class="t">${esc(t.artist)}</td><td>${t.bpm??'…'}</td>
     <td>${t.key?`<span class="key" style="background:${keyColor(t.key)}">${t.key}</span>`:'…'}</td><td>${t.energy??'…'}</td><td>${t.dur?fmt(t.dur):'…'}</td><td class="muted">${t.src}</td>
     <td><button data-load="A" data-id="${t.id}">A</button> <button data-load="B" data-id="${t.id}">B</button></td></tr>`).join('');
 }
@@ -1019,6 +1079,7 @@ function applyCtl(ctl,val,kind,raw,key){
 let ledCache={};
 function ledState(ctl){
   const m=ctl.match(/^([AB])\.(.+)$/);if(!m)return null;const d=decks[m[1]==='A'?0:1],k=m[2];let r;
+  if(k.startsWith('stem.')){const i=STEM_KEYS.indexOf(k.slice(5));if(i>=0)return d.stemsReady()&&d.stemOn[i];return null}
   if(k==='play')return d.playing;if(k==='cue')return!!d.buffer&&!d.playing;if(k==='pfl')return d.pflOn;if(k==='keylock')return d.keylock;if(k==='fx.on')return d.fxOn;
   if((r=k.match(/^hc(\d)$/)))return d.cues[+r[1]-1]!=null;if((r=k.match(/^loop(\d)$/)))return!!d.loop&&d.loop.beats===+r[1];
   if((r=k.match(/^roll(\d)$/)))return!!d.slip&&d.slip.act==='roll:'+(1/+r[1]);if(k==='censor')return!!d.slip&&d.slip.act==='censor';
@@ -1113,6 +1174,83 @@ navigator.mediaDevices?.addEventListener?.('devicechange',listDevices);
   if(sv.mode!=='off'){outStatus('Configuración guardada: haz clic en cualquier parte para activar las salidas.');const go=()=>{document.removeEventListener('pointerdown',go,true);setHpMode(sv.mode)};document.addEventListener('pointerdown',go,true)}}}catch(e){}})();
 (function hpMeter(){const a=new Float32Array(hpAn.fftSize);hpAn.getFloatTimeDomainData(a);let pk=0;for(const v of a)if(Math.abs(v)>pk)pk=Math.abs(v);hpMeter.l=Math.max(pk,(hpMeter.l||0)*.9);$('#hpVu').style.width=clamp(hpMeter.l*100,0,100)+'%';requestAnimationFrame(hpMeter)})();
 
+/* ================= STEMS (HTDemucs con ONNX Runtime Web) ================= */
+const stemsCfg=Object.assign({ortBase:'https://cdn.jsdelivr.net/npm/onnxruntime-web@1.31.1/dist/',modelUrl:'https://huggingface.co/timcsy/demucs-web-onnx/resolve/main/htdemucs_embedded.onnx',auto:false},
+  JSON.parse(localStorage.getItem('fusiondj.stemsCfg')||'{}'));
+const saveStemsCfg=()=>localStorage.setItem('fusiondj.stemsCfg',JSON.stringify(stemsCfg));
+function stemIcon(t){const st=stems.status[t.uid];if(!st)return'';if(st.st==='listo')return'<span title="Stems listos">🎚️ </span>';if(st.st==='error')return'<span title="Error al separar">⚠️ </span>';return`<span title="Separando stems">⏳${st.st==='separando'?Math.round((st.p||0)*100)+'% ':' '}</span>`}
+const stems={
+  w:null,ready:null,device:'',status:{},mem:new Map(),queue:[],busy:false,jid:0,cb:{},cur:null,
+  worker(){
+    if(this.w)return this.w;
+    this.w=new Worker('stems/stems-worker.js',{type:'module'});
+    this.w.onmessage=e=>{const m=e.data;
+      if(m.type==='dl'){const bar=$('#stemDl');if(m.done||m.cached){bar.hidden=true;engineMsg(m.cached?'Motor: cargando modelo (desde la caché)…':'Motor: iniciando…');return}
+        bar.hidden=false;const pc=m.total?Math.round(m.loaded/m.total*100):0;bar.firstChild.style.width=pc+'%';engineMsg(`Motor: descargando modelo ${pc}% (${(m.loaded/1e6).toFixed(0)} MB)`)}
+      else if(m.type==='ready'){this.device=m.device;engineMsg('Motor listo · '+m.device,true);this._res&&this._res()}
+      else if(m.type==='progress'){if(this.cur)this.setStatus(this.cur.uid,'separando',m.p)}
+      else if(m.type==='warn')console.warn(m.msg);
+      else if(m.type==='error'&&!this.device&&this._rej&&m.id==null){this._rej(new Error(m.msg))}
+      if(m.id!=null&&this.cb[m.id]&&['done','loaded','keys','cleared','error'].includes(m.type)){const f=this.cb[m.id];delete this.cb[m.id];f(m)}};
+    this.w.onerror=e=>{const err=new Error(e.message||'No se pudo iniciar el motor de stems');engineMsg('Motor: error · '+err.message);this._rej&&this._rej(err);Object.values(this.cb).forEach(f=>f({type:'error',msg:err.message}));this.cb={}};
+    return this.w;
+  },
+  call(msg,transfer){const id=++this.jid;return new Promise(r=>{this.cb[id]=r;this.worker().postMessage({...msg,id},transfer||[])})},
+  init(){
+    if(this.ready)return this.ready;
+    engineMsg('Motor: cargando…');
+    this.ready=new Promise((res,rej)=>{this._res=res;this._rej=rej;
+      try{this.worker().postMessage({type:'init',ortBase:new URL(stemsCfg.ortBase,location.href).href,modelUrl:new URL(stemsCfg.modelUrl,location.href).href})}catch(e){rej(e)}});
+    this.ready.catch(err=>{this.ready=null;engineMsg('Motor: no disponible · '+err.message)});
+    return this.ready;
+  },
+  setStatus(uid,st,p,msg){this.status[uid]={st,p,msg};decks.forEach(d=>d.track&&d.track.uid===uid&&d.updateStemUI());renderLib()},
+  remember(uid,b){this.mem.delete(uid);this.mem.set(uid,b);const inUse=new Set(decks.map(d=>d.track&&d.track.uid));for(const k of this.mem.keys()){if(this.mem.size<=2)break;if(!inUse.has(k))this.mem.delete(k)}},
+  build(arr,sr){const b=ctx.createBuffer(8,arr[0][0].length,sr||44100);arr.forEach((pair,i)=>{b.copyToChannel(pair[0],2*i);b.copyToChannel(pair[1],2*i+1)});return b},
+  async cached(track,force){
+    if(this.mem.has(track.uid))return this.mem.get(track.uid);
+    if(!force&&this.status[track.uid]&&this.status[track.uid].st!=='listo')return null;
+    if(!window.indexedDB||typeof Worker==='undefined')return null;
+    const m=await this.call({type:'load',uid:track.uid});if(m.none||m.type==='error')return null;
+    const b=this.build(m.stems,m.sr);this.remember(track.uid,b);this.status[track.uid]={st:'listo'};return b;
+  },
+  async refreshKeys(){try{const m=await this.call({type:'keys'});(m.keys||[]).forEach(k=>{if(!this.status[k])this.status[k]={st:'listo'}});renderLib()}catch(e){}},
+  request(track){const st=this.status[track.uid];if(st&&st.st!=='error'&&(st.st!=='listo'||this.mem.has(track.uid))){if(st.st==='listo'){this.cached(track).then(b=>b&&decks.forEach(d=>d.onStemsReady(track,b)))}return}
+    this.setStatus(track.uid,'cola',0);this.queue.push(track);this.pump()},
+  async pump(){
+    if(this.busy)return;this.busy=true;
+    while(this.queue.length){
+      const track=this.queue.shift(),uid=track.uid;
+      try{
+        const cachedB=await this.cached({uid},true).catch(()=>null);
+        if(cachedB){this.setStatus(uid,'listo',1);decks.forEach(d=>d.onStemsReady(track,cachedB));continue}
+        this.setStatus(uid,'separando',0,'Preparando motor…');await this.init();
+        this.cur={uid};this.setStatus(uid,'separando',0);
+        const buf=await ctx.decodeAudioData(await track.file.arrayBuffer()),b44=await to44k(buf);
+        const L=b44.getChannelData(0).slice(),R=(b44.numberOfChannels>1?b44.getChannelData(1):b44.getChannelData(0)).slice();
+        const m=await this.call({type:'separate',uid,left:L,right:R},[L.buffer,R.buffer]);
+        if(m.type==='error')throw new Error(m.msg);
+        const sb=this.build(m.stems,44100);this.remember(uid,sb);this.setStatus(uid,'listo',1);
+        console.info(`Stems de «${track.title}» en ${(m.ms/1000).toFixed(1)} s (${this.device})`);
+        decks.forEach(d=>d.onStemsReady(track,sb));
+        if(!decks.some(d=>d.track&&d.track.uid===uid))toast('🎚️ Stems listos: '+track.title);
+      }catch(err){console.warn(err);this.setStatus(uid,'error');toast('No se pudieron separar los stems: '+err.message)}
+      this.cur=null;
+    }
+    this.busy=false;
+  }
+};
+async function to44k(buf){
+  if(buf.sampleRate===44100&&buf.numberOfChannels<=2)return buf;
+  const oc=new OfflineAudioContext(2,Math.ceil(buf.duration*44100),44100),s=oc.createBufferSource();s.buffer=buf;s.connect(oc.destination);s.start();return oc.startRendering();
+}
+function engineMsg(t,ok){const e=$('#stemEngine');e.textContent=t;e.classList.toggle('ok',!!ok)}
+$('#stemInit').onclick=()=>{stems.init().catch(e=>toast('No se pudo preparar el motor: '+e.message))};
+$('#stemAuto').checked=!!stemsCfg.auto;$('#stemAuto').onchange=e=>{stemsCfg.auto=e.target.checked;saveStemsCfg()};
+$('#stemBatch').onclick=()=>{const l=filtered().filter(t=>{const st=stems.status[t.uid];return!st||st.st==='error'});if(!l.length)return toast('Todos los temas de la lista ya tienen stems (o están en cola)');l.forEach(t=>stems.request(t));toast(`${l.length} temas en cola para separar`)};
+$('#stemClear').onclick=async()=>{if(!confirm('¿Borrar todos los stems guardados? Habrá que volver a separarlos.'))return;await stems.call({type:'clear'});for(const k in stems.status)if(stems.status[k].st==='listo')delete stems.status[k];stems.mem.clear();renderLib();toast('Stems guardados borrados')};
+stems.refreshKeys();
+
 /* ================= VÍDEO / VISUALES / PROYECTOR ================= */
 const vm=$('#vmix'),vg=vm.getContext('2d');let proj=null,projCtx=null,vFrame=0;
 const vSpec=decks.map(()=>new Uint8Array(512));
@@ -1166,7 +1304,7 @@ const isFirefox=/firefox|fxios/i.test(navigator.userAgent);
 if(navigator.audioSession)try{navigator.audioSession.type='playback'}catch(e){}
 (function compat(){
   const f=[['Controladores MIDI',!!navigator.requestMIDIAccess],['Key lock (AudioWorklet)',!!ctx.audioWorklet],['Análisis en segundo plano',!!window.Worker],
-    ['Elegir salida de audio',canSinkCtx||canSinkEl],['Grabar la mezcla',!!window.MediaRecorder],['Proyección de vídeo',true]];
+    ['Elegir salida de audio',canSinkCtx||canSinkEl],['Grabar la mezcla',!!window.MediaRecorder],['Proyección de vídeo',true],['Stems con IA'+(navigator.gpu?' (GPU)':' (solo CPU, lento)'),typeof Worker!=='undefined']];
   $('#compat').innerHTML=f.map(([n,ok])=>`<span class="${ok?'yes':'no'}">${ok?'✅':'❌'} ${n}</span>`).join('');
   $('#browserName').textContent=isSafari?'(Safari)':isFirefox?'(Firefox)':/edg/i.test(navigator.userAgent)?'(Edge)':/chrome/i.test(navigator.userAgent)?'(Chrome)':'';
   let tip='';

@@ -5,7 +5,7 @@ El análisis comparativo está en [ANALISIS.md](ANALISIS.md).
 
 ## Cómo usarlo
 1. Abre `dj/index.html` en **Chrome, Edge u Opera** (Web MIDI no funciona en Firefox ni Safari).
-   Para que se cargue el pack de ejemplo automáticamente, sírvelo por HTTP: `python3 -m http.server` dentro de `dj/` y entra en `http://localhost:8000`.
+   Para que se cargue el pack de ejemplo y los stems vayan rápido, sírvelo con `python3 servidor.py` dentro de `dj/` y entra en `http://localhost:8000`.
 2. Arrastra tu música (MP3, WAV, FLAC…) o pulsa **+ Añadir música**. Se analizan BPM, tonalidad (Camelot) y energía **en tu ordenador**: no se sube nada.
 3. Opcional: **Importar rekordbox / VirtualDJ (XML)** para reutilizar sus BPM y tonalidades. Las etiquetas que Serato escribe en los MP3 se leen solas.
 4. Si tienes auriculares, elige el modo en **Salidas de audio** y pulsa **🎧 CUE** en el canal que quieras preescuchar.
@@ -47,6 +47,16 @@ El análisis comparativo está en [ANALISIS.md](ANALISIS.md).
 - Guía de bienvenida (❓ Guía), **modo sencillo** que oculta lo avanzado, ayudas al pasar el ratón y panel de **compatibilidad** del navegador.
 - Sampler de 4 pads, grabación de la mezcla, atajos de teclado.
 
+## Stems (separar voz, batería, bajo y melodía)
+Cada deck tiene la fila **STEMS**: pulsa **Separar** y, en segundo plano, un modelo de IA (HTDemucs, licencia MIT) divide el tema en **VOZ**, **BATERÍA**, **BAJO** y **MELODÍA**. Luego puedes silenciar cada parte, o usar **ACAPELLA** (solo voz) e **INSTRUMENTAL** (sin voz). El cambio ocurre sin cortar la música.
+- Todo pasa **en tu ordenador**: la canción no se sube a ningún sitio.
+- La **primera vez** se descargan el motor (onnxruntime-web, de cdn.jsdelivr.net) y el modelo (**180 MB**, de huggingface.co). Quedan guardados en el navegador.
+- Tiempo: con **tarjeta gráfica (WebGPU)** es mucho más rápido; solo con procesador tarda unas **2–3 veces lo que dura el tema** (12 s de música ≈ 25–30 s). Mientras tanto puedes seguir mezclando.
+- Los stems de cada tema se guardan: la próxima vez se cargan al instante (en la biblioteca aparece 🎚️). **Separar todo** prepara la lista entera y **Borrar stems** libera espacio.
+- Memoria: un tema de 5 minutos con stems ocupa unos 400 MB mientras está en el deck.
+- Sirve la app con `python3 servidor.py` (y no con `http.server`): activa los encabezados que permiten usar varios núcleos del procesador.
+- Safari: funciona con WebGPU desde Safari 26; en versiones anteriores usa el procesador y es más lento. En iPhone puede quedarse sin memoria con temas largos.
+
 ## Safari
 | Función | Safari (Mac) | Safari (iPhone/iPad) |
 |---|---|---|
@@ -61,9 +71,10 @@ Para tener MIDI de serie en Mac, usa **Chrome** o **Edge**. Otra opción a futur
 ## Pruebas
 `pruebas/prueba-general.js` comprueba 33 puntos: análisis, listas, protección, sync, loops, los 20 efectos, efectos de deck, key lock, auriculares, MIDI (con LED), vídeo y proyector, grabación, modo sencillo y Safari simulado.
 ```
-cd dj && python3 -m http.server 8765 &
+cd dj && python3 servidor.py 8765 &
 python3 pruebas/generar-archivos.py && node pruebas/prueba-general.js
 ```
+`pruebas/prueba-stems.js` comprueba 14 puntos de los stems: separación, cambio sin cortes, ACAPELLA, brake/backspin/key lock/loops con stems, caché y borrado.
 
 ## Formato de pack de efectos
 ```json
@@ -76,7 +87,7 @@ Las rutas `ir` se resuelven respecto al `.json`. Al descargar por URL, el servid
 
 ## Hoja de ruta (siguiente fase)
 - Key lock de mayor calidad para cambios grandes de tempo (más de ±16 %): vocoder de fase o la librería Rubber Band compilada a WebAssembly.
-- Stems (separar voz y batería) con un modelo de IA en ONNX/WebGPU.
-- Leer crates de Serato (`_Serato_/Subcrates/*.crate`) y cues/beatgrids de rekordbox.
-- Salida MIDI para encender los LED de los controladores; mapeos predefinidos de controladores populares.
+- Stems en tiempo real (sin esperar a separar), con un modelo más pequeño.
+- Leer cues/beatgrids de rekordbox y Serato.
+- Mapeos predefinidos de controladores populares.
 - Versión de escritorio (JUCE o Electron) para cargar plugins **VST3/AU** de verdad.

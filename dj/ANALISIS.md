@@ -84,7 +84,7 @@ Las funciones y precios cambian entre versiones; esto refleja el panorama genera
 | Protección de deck en vivo | ✅ | ✅ | ✅ | ✅ |
 | Luces LED del controlador | ✅ (hardware oficial) | ✅ (hardware oficial) | ✅ | ✅ (vía MIDI Learn) |
 | Importar listas de otros programas | ⚠️ | ⚠️ | ⚠️ | ✅ Crates, XML y m3u |
-| Stems | ✅ | ✅ | ✅ | ❌ (hoja de ruta) |
+| Stems | ✅ | ✅ | ✅ | ✅ (separa antes de tocar; se guardan) |
 | Key lock / Master tempo | ✅ | ✅ | ✅ | ✅ + key shift y KEY SYNC |
 | Precio | Gratis/pago | Gratis/suscripción | Gratis/pago | Gratis, en el navegador |
 
@@ -101,4 +101,4 @@ Las funciones y precios cambian entre versiones; esto refleja el panorama genera
 
 - **No se copia código ni recursos** de esos programas (son software propietario). Se replican *ideas* y se leen **formatos de exportación** del propio usuario.
 - Los **plugins VST/AU** no pueden cargarse en un navegador. Para eso haría falta una versión de escritorio (por ejemplo con JUCE en C++). El prototipo usa un formato abierto de packs (JSON + archivos de reverb .wav).
-- Los stems son la siguiente fase (ver README).
+- Los stems usan HTDemucs (código abierto, MIT) en el navegador. No son en tiempo real como en Serato o VirtualDJ: el tema se separa antes, en segundo plano, y se guarda.
