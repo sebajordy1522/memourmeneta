@@ -997,12 +997,19 @@ async function addFiles(files){
 }
 function applyMeta(t){const m=meta[t.file.name.toLowerCase()];if(!m)return;if(m.bpm)t.bpm=m.bpm;if(m.key)t.key=m.key;if(m.title)t.title=m.title;if(m.artist)t.artist=m.artist;t.src=m.src;
   if(m.cues&&m.cues.some(Boolean)){t.cuesImp=m.cues;t.cueSrc=m.src}if(m.memCue!=null)t.memCue=m.memCue;if(m.gridAt!=null){t.gridAt=m.gridAt;t.cueSrc=t.cueSrc||m.src}}
+/* para analizar basta con 11 kHz: decodificar ya a esa frecuencia usa 4 veces menos memoria (menos pausas en la interfaz) */
+let anCtx=null;
+function decodeForAnalysis(ab){
+  try{if(!anCtx){const O=window.OfflineAudioContext||window.webkitOfflineAudioContext;anCtx=O?new O(1,1,11025):ctx}}catch(e){anCtx=ctx}
+  // (Safari antiguo solo acepta la forma con callbacks)
+  return new Promise((res,rej)=>{const r=anCtx.decodeAudioData(ab,res,rej);if(r&&r.then)r.then(res,rej)});
+}
 async function runQueue(){
   if(analyzing)return;analyzing=true;
   while(queue.length){
     const t=queue.shift();$('#analysisStatus').textContent=`Analizando ${t.title}… (${queue.length} en cola)`;
     await new Promise(r=>setTimeout(r,10));
-    try{const buf=await ctx.decodeAudioData(await t.file.arrayBuffer());t.dur=buf.duration;const r=await analyzeBuffer(buf,{bpm:t.bpm,key:!t.key,energy:true},'lib');
+    try{const buf=await decodeForAnalysis(await t.file.arrayBuffer());t.dur=buf.duration;const r=await analyzeBuffer(buf,{bpm:t.bpm,key:!t.key,energy:true},'lib');
       if(!t.bpm)t.bpm=r.bpm;if(!t.key)t.key=r.key;t.energy=r.energy;t.analyzed=true}
     catch(e){console.warn(e);t.src=t.isVideo?'vídeo sin audio legible':'error'}
     renderLib();renderSuggestions();
