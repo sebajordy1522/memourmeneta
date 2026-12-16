@@ -1,0 +1,58 @@
+# Instaladores todo en uno de FusiónDJ (app de escritorio + Puente VST dentro).
+# - En cada cambio de dj/escritorio o dj/puente-vst: se generan y quedan en «Actions» → la ejecución → «Artifacts».
+# - Al subir una etiqueta de versión (git tag v1.0.0 && git push origin v1.0.0): se publican en «Releases»
+#   y las apps ya instaladas se actualizan solas (Windows y Linux; en Mac avisa y abre la descarga).
+#   La versión de la etiqueta tiene que coincidir con «version» de dj/escritorio/package.json.
+name: Instaladores
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+    paths: ['dj/**', '.github/workflows/instaladores.yml']
+permissions:
+  contents: write
+jobs:
+  instalador:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { os: windows-latest, sistema: win,   args: --win --x64 }
+          - { os: macos-latest,   sistema: mac,   args: --mac --universal }
+          - { os: ubuntu-24.04,   sistema: linux, args: --linux --x64 }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Dependencias (Linux)
+        if: runner.os == 'Linux'
+        run: sudo apt-get update && sudo apt-get install -y libasound2-dev libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxext-dev libxcomposite-dev libfreetype-dev libfontconfig1-dev
+      - name: Compilar el Puente VST
+        working-directory: dj/puente-vst
+        shell: bash
+        run: |
+          EXTRA=""
+          if [ "$RUNNER_OS" = "macOS" ]; then EXTRA='-DCMAKE_OSX_ARCHITECTURES=arm64;x86_64'; fi
+          cmake -B build -DCMAKE_BUILD_TYPE=Release $EXTRA
+          cmake --build build --config Release --parallel 4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Dependencias de la app
+        working-directory: dj/escritorio
+        run: npm ci
+      - name: Crear el instalador
+        working-directory: dj/escritorio
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'   # sin firma de Apple/Microsoft (ver LEEME)
+        run: |
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then PUB=always; else PUB=never; fi
+          npx electron-builder ${{ matrix.args }} --publish $PUB
+      - uses: actions/upload-artifact@v4
+        with:
+          name: FusionDJ-instalador-${{ matrix.sistema }}
+          path: |
+            dj/escritorio/dist/*.exe
+            dj/escritorio/dist/*.dmg
+            dj/escritorio/dist/*.AppImage
+          if-no-files-found: error

@@ -20,14 +20,85 @@
   "build": {
     "appId": "cl.fusiondj.app",
     "productName": "FusiónDJ",
-    "files": ["main.js", "package.json"],
-    "extraResources": [
-      { "from": "..", "to": "dj", "filter": ["**/*", "!escritorio/**", "!pruebas/**", "!herramientas/**", "!**/node_modules/**", "!stems/modelos/**"] }
+    "files": [
+      "main.js",
+      "package.json"
     ],
-    "mac": { "category": "public.app-category.music", "target": ["dmg"],
-      "extendInfo": { "NSMicrophoneUsageDescription": "FusiónDJ usa las entradas de audio para el DVS (vinilos con código de tiempo).", "NSBluetoothAlwaysUsageDescription": "Para controladores MIDI por Bluetooth." } },
-    "win": { "target": ["nsis"] },
-    "linux": { "target": ["AppImage"], "category": "Audio" },
-    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+    "extraResources": [
+      {
+        "from": "..",
+        "to": "dj",
+        "filter": [
+          "**/*",
+          "!escritorio/**",
+          "!pruebas/**",
+          "!herramientas/**",
+          "!puente-vst/**",
+          "!**/node_modules/**",
+          "!stems/modelos/**"
+        ]
+      },
+      {
+        "from": "../puente-vst/build/FusionVSTBridge_artefacts/Release",
+        "to": "puente",
+        "filter": [
+          "**/*"
+        ]
+      }
+    ],
+    "mac": {
+      "category": "public.app-category.music",
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "extendInfo": {
+        "NSMicrophoneUsageDescription": "FusiónDJ usa las entradas de audio para el DVS (vinilos con código de tiempo).",
+        "NSBluetoothAlwaysUsageDescription": "Para controladores MIDI por Bluetooth."
+      }
+    },
+    "win": {
+      "target": [
+        "nsis"
+      ],
+      "artifactName": "FusionDJ-Instalador-${version}.${ext}"
+    },
+    "linux": {
+      "target": [
+        "AppImage"
+      ],
+      "category": "Audio",
+      "artifactName": "FusionDJ-${version}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "shortcutName": "FusiónDJ",
+      "artifactName": "FusionDJ-Instalador-${version}.${ext}"
+    },
+    "artifactName": "FusionDJ-${version}-${os}-${arch}.${ext}",
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "publish": [
+      {
+        "provider": "github",
+        "owner": "sebajordy1522",
+        "repo": "memourmeneta",
+        "releaseType": "release"
+      }
+    ],
+    "dmg": {
+      "artifactName": "FusionDJ-${version}-mac.${ext}"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/sebajordy1522/memourmeneta.git"
+  },
+  "dependencies": {
+    "electron-updater": "^6.6.2"
   }
 }

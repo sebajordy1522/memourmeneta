@@ -3,6 +3,8 @@
 Programa pequeño que carga tus plugins **VST3** (y **Audio Unit** en Mac) y los pone a disposición de FusiónDJ como efectos de deck.
 
 ## Cómo se usa
+Con el **instalador todo en uno** de FusiónDJ no hay que hacer nada: la app abre el puente sola y se conecta. Lo de abajo es para usarlo con FusiónDJ en el navegador.
+
 1. Abre **FusionDJ Puente VST** y deja su ventana abierta mientras pinchas.
 2. En FusiónDJ, en «Packs de efectos» → **🔌 Plugins VST3/AU**, pulsa **Conectar puente**. La próxima vez se conecta solo.
 3. Pulsa **Buscar plugins** la primera vez y cada vez que instales plugins nuevos. Busca en las carpetas habituales:

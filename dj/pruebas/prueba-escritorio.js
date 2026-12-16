@@ -10,7 +10,7 @@ const results=[];const ok=(name,cond,info='')=>{results.push([cond?'PASA':'FALLA
  const ev=(f,a)=>p.evaluate(f,a);
  await p.waitForLoadState('load');await p.waitForFunction(()=>typeof decks!=='undefined'&&decks.length===2,null,{timeout:30000});
  const base=await ev(()=>({url:location.href,title:document.title,iso:crossOriginIsolated,sab:typeof SharedArrayBuffer}));
- ok('Abre FusiónDJ en su ventana (app://fusiondj)',base.url==='app://fusiondj/index.html'&&/FusiónDJ/.test(base.title),base.url+' · '+base.title);
+ ok('Abre FusiónDJ en su ventana (app://fusiondj)',base.url.startsWith('app://fusiondj/index.html')&&/FusiónDJ/.test(base.title),base.url+' · '+base.title);
  ok('Aislamiento entre orígenes activo (stems con varios núcleos)',base.iso&&base.sab==='function',JSON.stringify(base));
  const win=await app.evaluate(({BrowserWindow})=>{const w=BrowserWindow.getAllWindows()[0];return{menu:w.isMenuBarVisible(),bounds:w.getBounds()}});
  ok('Ventana de escritorio de 1480×940',win.bounds.width===1480&&win.bounds.height===940,JSON.stringify(win.bounds));

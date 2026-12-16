@@ -24,6 +24,7 @@ juce_add_gui_app(FusionVSTBridge
   PRODUCT_NAME "FusionDJ Puente VST"
   COMPANY_NAME "FusionDJ"
   BUNDLE_ID cl.fusiondj.puentevst
+  ICON_BIG ${CMAKE_CURRENT_SOURCE_DIR}/../escritorio/build/icon.png
   PLUGINHOST_AU TRUE)   # en Mac también carga plugins Audio Unit
 
 target_sources(FusionVSTBridge PRIVATE Source/Main.cpp Source/Bridge.cpp Source/WebSocket.cpp)

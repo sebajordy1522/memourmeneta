@@ -11,6 +11,10 @@ El análisis comparativo está en [ANALISIS.md](ANALISIS.md).
 4. Si tienes auriculares, elige el modo en **Salidas de audio** y pulsa **🎧 CUE** en el canal que quieras preescuchar.
 5. Carga temas en los decks A y B y mezcla. El panel **¿Qué pongo ahora?** te propone los siguientes temas.
 
+**Instalador todo en uno (recomendado):** descarga el de tu sistema en la página **Releases** del repositorio (o en **Actions** → «Instaladores» → **Artifacts**): `FusionDJ-Instalador-….exe` (Windows), `FusionDJ-…-mac.dmg` (Mac, Intel y Apple Silicon) o `FusionDJ-….AppImage` (Linux). Trae FusiónDJ y el **Puente VST** dentro: al abrir la app se abre el puente minimizado y se conecta solo; al cerrarla, se cierra. Busca actualizaciones al arrancar: en Windows y Linux se descargan solas y se instalan al cerrar; en Mac avisa y abre la descarga. No está firmado: en Windows, si sale «Windows protegió su PC», pulsa «Más información» → «Ejecutar de todas formas»; en Mac, la primera vez clic derecho → «Abrir».
+
+Para publicar una versión nueva: sube `version` en `escritorio/package.json` (por ejemplo a 1.0.1) y luego `git tag v1.0.1 && git push origin v1.0.1`; GitHub crea los tres instaladores y los publica.
+
 **Versión de escritorio (Windows, macOS y Linux):** la carpeta `escritorio/` convierte FusiónDJ en una aplicación con su propia ventana (Electron). Funciona sin servidor ni navegador, con los stems a toda velocidad, y no pide permiso cada vez para MIDI, las Traktor (HID) ni las entradas del DVS. «Conectar Traktor» elige sola la controladora y el proyector se abre en otra ventana.
 ```
 cd dj/escritorio
@@ -105,6 +109,8 @@ python3 pruebas/generar-archivos.py && node pruebas/prueba-general.js
 
 `pruebas/prueba-puente.js` comprueba el puente VST3 compilado con un VST3 de prueba (22 puntos): protocolo, búsqueda, carga, audio exacto, parámetros, rendimiento, ventana del plugin, seguridad y el uso desde FusiónDJ (ver `puente-vst/LEEME.md`).
 
+`pruebas/prueba-instalador.js` abre el instalador de Linux ya generado (9 puntos): arranca el puente solo, se conecta, encuentra los VST3 instalados, suena un VST, cierra el puente al salir y reutiliza uno que ya estuviera abierto.
+
 `pruebas/prueba-stems.js` comprueba 14 puntos de los stems: separación, cambio sin cortes, ACAPELLA, brake/backspin/key lock/loops con stems, caché y borrado.
 
 ## Formato de pack de efectos
@@ -119,5 +125,6 @@ Las rutas `ir` se resuelven respecto al `.json`. Al descargar por URL, el servid
 ## Hoja de ruta (siguiente fase)
 - Stems con un modelo más pequeño y rápido para equipos lentos.
 - Más mapeos listos.
-- Puente VST: firmar la app para Mac y Windows, abrirlo solo desde la app de escritorio y cargar presets de los plugins.
+- Firmar los instaladores (Apple Developer y certificado de Windows) para que no salgan avisos y la actualización automática funcione también en Mac.
+- Puente VST: guardar los ajustes de cada plugin y asignar sus controles con MIDI Learn.
 - DVS en **modo absoluto** (leer la posición de la aguja en el vinilo de control).

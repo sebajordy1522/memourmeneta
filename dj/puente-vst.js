@@ -113,7 +113,10 @@ if(s)s.onclick=()=>list(true).catch(e=>status('Error: '+e.message));
 // si ya usaste el puente, se vuelve a conectar solo al abrir FusiónDJ
 function remember(on){try{localStorage.setItem('fusiondj.vst',on?'1':'0')}catch(e){}}
 let auto=false;try{auto=localStorage.getItem('fusiondj.vst')==='1'}catch(e){}
-if(auto)setTimeout(()=>{connect().catch(()=>status('Puente no abierto. Ábrelo y pulsa «Conectar puente».'))},300);
+// app de escritorio con el puente dentro (?puente=1): el puente tarda un momento en arrancar, se reintenta unos segundos
+const integrated=/[?&]puente=1\b/.test(location.search);
+if(integrated){status('Abriendo el puente VST…');let n=0;const tryIt=()=>connect().catch(()=>{if(++n<20)setTimeout(tryIt,500);else status('El puente VST no arrancó. Reinicia FusiónDJ o ábrelo a mano.')});setTimeout(tryIt,300)}
+else if(auto)setTimeout(()=>{connect().catch(()=>status('Puente no abierto. Ábrelo y pulsa «Conectar puente».'))},300);
 ui();
 window.FusionVST={connect,list,attach,send,state:st};
 })();

@@ -45,9 +45,14 @@ int Bridge::numLoaded() const { const juce::ScopedLock sl (lock); return (int) s
 juce::var Bridge::pluginList() const
 {
     juce::Array<juce::var> list;
+    juce::StringArray seen;
     for (auto& d : known.getTypes())
     {
         if (d.isInstrument) continue;   // solo efectos: los instrumentos no tienen entrada de audio
+        // el mismo plugin instalado en dos carpetas sale una sola vez
+        const auto key = d.pluginFormatName + "|" + d.manufacturerName + "|" + d.name + "|" + juce::String (d.uniqueId);
+        if (seen.contains (key)) continue;
+        seen.add (key);
         auto* o = new juce::DynamicObject();
         o->setProperty ("id", d.createIdentifierString());
         o->setProperty ("name", d.name);
@@ -61,6 +66,10 @@ juce::var Bridge::pluginList() const
 
 void Bridge::scan (const std::function<void (float, const juce::String&)>& progress)
 {
+    // quitar de la lista los plugins que ya no están instalados
+    for (auto& d : known.getTypes())
+        if (juce::File::isAbsolutePath (d.fileOrIdentifier) && ! juce::File (d.fileOrIdentifier).exists())
+            known.removeType (d);
     for (auto* format : formats.getFormats())
     {
         auto paths = format->getDefaultLocationsToSearch();

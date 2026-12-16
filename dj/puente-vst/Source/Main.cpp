@@ -1,6 +1,7 @@
 // FusiónDJ · Puente VST3/AU
 // Escucha en ws://127.0.0.1:47800 (solo este computador). FusiónDJ le manda el audio del FX de un deck,
-// el puente lo pasa por el plugin y lo devuelve. Uso: FusionVSTBridge [--puerto 47800] [--carpeta /ruta/plugins]
+// el puente lo pasa por el plugin y lo devuelve. Uso: FusionVSTBridge [--puerto 47800] [--carpeta /ruta/plugins] [--integrado]
+// --integrado: lo abre la app de escritorio de FusiónDJ; arranca minimizado.
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "Bridge.h"
 
@@ -101,11 +102,13 @@ public:
         auto args = juce::StringArray::fromTokens (cmd, true);
         int port = 47800;
         juce::StringArray folders;
+        bool integrated = false;
         for (int i = 0; i < args.size(); ++i)
         {
             const auto a = args[i].unquoted();
             if (a == "--puerto" && i + 1 < args.size()) port = args[++i].unquoted().getIntValue();
             else if (a == "--carpeta" && i + 1 < args.size()) folders.add (args[++i].unquoted());
+            else if (a == "--integrado") integrated = true;
         }
         window = std::make_unique<fusion::MainWindow>();
         auto log = [w = juce::Component::SafePointer<fusion::MainWindow> (window.get())] (const juce::String& s)
@@ -120,6 +123,7 @@ public:
             window->add (U8("Listo. FusiónDJ se conecta en ws://127.0.0.1:") + juce::String (port) + U8(" · deja esta ventana abierta mientras pinchas."));
         else
             window->add ("No se pudo abrir el puerto " + juce::String (port) + U8(" (¿ya hay otro puente abierto?)"));
+        if (integrated) window->setMinimised (true);
         std::cout << "FUSION_PUENTE_LISTO " << port << std::endl;
     }
 
