@@ -83,7 +83,7 @@ Las funciones y precios cambian entre versiones; esto refleja el panorama genera
 | Vídeo y proyección | 💲 Serato Video (expansión) | ✅ Función de vídeo (según plan) | ✅ | ✅ Vídeo, visuales y ventana de proyector |
 | Protección de deck en vivo | ✅ | ✅ | ✅ | ✅ |
 | Luces LED del controlador | ✅ (hardware oficial) | ✅ (hardware oficial) | ✅ | ✅ (vía MIDI Learn) |
-| Importar listas de otros programas | ⚠️ | ⚠️ | ⚠️ | ✅ Crates, XML y m3u |
+| Importar listas de otros programas | ⚠️ | ⚠️ | ⚠️ | ✅ Crates, XML y m3u, con hot cues y beatgrid |
 | Stems | ✅ | ✅ | ✅ | ✅ (separa antes de tocar; se guardan) |
 | Key lock / Master tempo | ✅ | ✅ | ✅ | ✅ + key shift y KEY SYNC |
 | Precio | Gratis/pago | Gratis/suscripción | Gratis/pago | Gratis, en el navegador |

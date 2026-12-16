@@ -26,3 +26,32 @@ open(os.path.join(D, 'rekordbox.xml'), 'w').write('''<?xml version="1.0" encodin
 <TRACK TrackID="12" Name="C mayor 128" Artist="Prueba" AverageBpm="128.00" Tonality="C" Location="file://localhost/Users/dj/Music/Prueba%20-%20C%20mayor%20128.wav"/>
 </COLLECTION><PLAYLISTS><NODE Type="0" Name="ROOT" Count="1"><NODE Name="Sábado pico" Type="1" KeyType="0" Entries="2"><TRACK Key="12"/><TRACK Key="11"/></NODE></NODE></PLAYLISTS></DJ_PLAYLISTS>''')
 print('Archivos de prueba en', D)
+
+# --- hot cues y beatgrid: rekordbox (POSITION_MARK/TEMPO), VirtualDJ (Poi) y Serato (GEOB en MP3) ---
+open(os.path.join(D, 'rekordbox-cues.xml'), 'w').write('''<?xml version="1.0" encoding="UTF-8"?><DJ_PLAYLISTS Version="1.0.0"><COLLECTION Entries="1">
+<TRACK TrackID="21" Name="F mayor 95" Artist="Prueba" AverageBpm="95.00" Tonality="F" Location="file://localhost/Users/dj/Music/Prueba%20-%20F%20mayor%2095.wav">
+<TEMPO Inizio="0.123" Bpm="95.00" Metro="4/4" Battito="1"/>
+<POSITION_MARK Name="" Type="0" Start="1.250" Num="-1"/>
+<POSITION_MARK Name="Drop" Type="0" Start="4.000" Num="0" Red="230" Green="40" Blue="40"/>
+<POSITION_MARK Name="Break" Type="0" Start="8.500" Num="1" Red="40" Green="200" Blue="40"/>
+<POSITION_MARK Name="Final" Type="0" Start="30.000" Num="5"/>
+</TRACK></COLLECTION><PLAYLISTS><NODE Type="0" Name="ROOT" Count="0"/></PLAYLISTS></DJ_PLAYLISTS>''')
+open(os.path.join(D, 'database.xml'), 'w').write('''<?xml version="1.0" encoding="UTF-8"?><VirtualDJ_Database Version="2023">
+<Song FilePath="C:\\\\Music\\\\Prueba - E menor 126.wav" FileSize="1"><Tags Author="Prueba" Title="E menor 126"/><Scan Bpm="0.476190" Key="Em"/>
+<Poi Pos="0.200" Type="beatgrid"/><Poi Name="Intro" Pos="3.300" Num="1" Type="cue"/><Poi Name="Subida" Pos="12.000" Num="3" Type="cue"/></Song></VirtualDJ_Database>''')
+import base64
+mp3 = os.path.join(D, 'Serato - A menor 124.mp3')
+subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', os.path.join(D, 'Prueba - A menor 124.wav'), '-t', '30', '-id3v2_version', '0', '-write_id3v1', '0', '-b:a', '128k', mp3], check=True)
+def ss(n): return bytes([(n >> 21) & 127, (n >> 14) & 127, (n >> 7) & 127, n & 127])
+def frame(fid, data): return fid.encode() + ss(len(data)) + b'\0\0' + data
+def geob(desc, payload): return frame('GEOB', b'\0application/octet-stream\0\0' + desc.encode() + b'\0' + payload)
+def cue(idx, ms, rgb, name):
+    d = b'\0' + bytes([idx]) + struct.pack('>I', ms) + b'\0' + bytes(rgb) + b'\0\0' + name.encode() + b'\0'
+    return b'CUE\0' + struct.pack('>I', len(d)) + d
+inner = b'\x01\x01' + cue(0, 2000, (0xcc, 0, 0), 'Verso') + cue(2, 6500, (0, 0x88, 0xcc), 'Estribillo') + b'\0'
+b64 = base64.b64encode(inner).rstrip(b'=')
+b64 = b'\n'.join(b64[i:i + 72] for i in range(0, len(b64), 72))
+grid = b'\x01\x00' + struct.pack('>I', 1) + struct.pack('>ff', 0.05, 124.0) + b'\0'
+frames = frame('TIT2', b'\x03A menor 124\0') + frame('TPE1', b'\x03Serato\0') + geob('Serato Markers2', b'\x01\x01' + b64 + b'\0') + geob('Serato BeatGrid', grid)
+data = open(mp3, 'rb').read()
+open(mp3, 'wb').write(b'ID3\x04\x00\x00' + ss(len(frames)) + frames + data)

@@ -266,6 +266,7 @@ kbd{background:#232b3c;border-radius:3px;padding:0 4px;font-size:11px}
     <p><b>Teclado:</b> <kbd>Q</kbd>/<kbd>P</kbd> play A/B · <kbd>W</kbd>/<kbd>O</kbd> cue · <kbd>1-4</kbd> hot cues A · <kbd>7-0</kbd> hot cues B · <kbd>←</kbd>/<kbd>→</kbd> crossfader · <kbd>Z</kbd>/<kbd>M</kbd> sync A/B · <kbd>A</kbd>/<kbd>L</kbd> pre-escucha A/B.</p>
     <p><b>Sugerencias:</b> compara BPM (±8 %, admite mitad/doble), tonalidad con la rueda Camelot y energía. Los temas ya tocados se marcan y bajan.</p>
     <p><b>Importar:</b> rekordbox (XML exportado), VirtualDJ (<code>database.xml</code>) y las etiquetas BPM/tonalidad que Serato escribe en los MP3. Los datos se aplican a los archivos con el mismo nombre.</p>
+    <p><b>Hot cues y beatgrid:</b> se traen los hot cues A-D (con nombre y color), el memory cue y la rejilla de beats de rekordbox (XML), VirtualDJ (<code>database.xml</code>) y Serato (guardados dentro de los MP3). Los temas con datos importados llevan 📍. Si ya habías puesto cues propios en FusiónDJ, se respetan los tuyos.</p>
     <p><b>Packs de efectos:</b> un .json con <code>{"name","effects":[{"name","type","params"}]}</code> (tipos: delay, reverb, flanger, phaser, autofilter, crush, dist, gate) o un .wav de respuesta de impulso (reverbs de salas reales, muy comunes gratis en la web).</p>
   </div></details>
 </section>
@@ -450,11 +451,40 @@ async function readId3(file){
     while(p+10<=b.length){
       const id=String.fromCharCode(b[p],b[p+1],b[p+2],b[p+3]);if(!/^[A-Z0-9]{4}$/.test(id))break;
       const fs=ver===4?ss(b,p+4):be(b,p+4);if(fs<=0||p+10+fs>b.length)break;
-      if(want.includes(id))out[id]=dec(b.subarray(p+10,p+10+fs));p+=10+fs;
+      if(want.includes(id))out[id]=dec(b.subarray(p+10,p+10+fs));
+      else if(id==='GEOB'){try{const g=parseGeob(b.subarray(p+10,p+10+fs));if(g.desc==='Serato Markers2')Object.assign(out,parseSeratoMarkers2(g.data));else if(g.desc==='Serato BeatGrid'){const gr=parseSeratoGrid(g.data);if(gr)out.seratoGrid=gr}}catch(e){}}
+      p+=10+fs;
     }
     return out;
   }catch(e){return{}}
 }
+
+/* --- Serato: hot cues (GEOB «Serato Markers2») y beatgrid (GEOB «Serato BeatGrid») --- */
+function parseGeob(d){
+  const enc=d[0];let i=1;const z1=()=>{while(i<d.length&&d[i])i++;return i++};
+  const zs=()=>{const st=i;if(enc===1||enc===2){while(i+1<d.length&&(d[i]||d[i+1]))i+=2;const r=d.subarray(st,i);i+=2;return r}while(i<d.length&&d[i])i++;const r=d.subarray(st,i);i++;return r};
+  z1();zs();const descB=zs();const desc=new TextDecoder(enc===1?'utf-16':enc===2?'utf-16be':enc===3?'utf-8':'iso-8859-1').decode(descB);
+  return{desc,data:d.subarray(i)};
+}
+function parseSeratoMarkers2(d){
+  // 0x01 0x01 + base64 (con saltos de línea) → 0x01 0x01 + entradas «NOMBRE\0 + u32 longitud + datos»
+  let txt='';for(let i=2;i<d.length&&d[i];i++)txt+=String.fromCharCode(d[i]);
+  txt=txt.replace(/[^A-Za-z0-9+/]/g,'');if(txt.length%4===1)txt+='A';while(txt.length%4)txt+='=';
+  const bin=Uint8Array.from(atob(txt),c=>c.charCodeAt(0)),dv=new DataView(bin.buffer);
+  const cues=[null,null,null,null,null,null,null,null];let i=2;
+  while(i<bin.length){let n='';while(i<bin.length&&bin[i])n+=String.fromCharCode(bin[i++]);i++;if(!n||i+4>bin.length)break;
+    const len=dv.getUint32(i);i+=4;const e=bin.subarray(i,i+len);
+    if(n==='CUE'&&len>=13){const idx=e[1],ms=new DataView(e.buffer,e.byteOffset).getUint32(2);let nm='';for(let k=12;k<e.length&&e[k];k++)nm+=String.fromCharCode(e[k]);
+      if(idx<8)cues[idx]={pos:ms/1000,name:decodeURIComponent(escape(nm)),color:'#'+[...e.subarray(7,10)].map(x=>x.toString(16).padStart(2,'0')).join('')}}
+    i+=len}
+  return cues.some(Boolean)?{seratoCues:cues}:{};
+}
+function parseSeratoGrid(d){
+  if(d.length<6)return null;const dv=new DataView(d.buffer,d.byteOffset,d.byteLength),n=dv.getUint32(2);if(!n||d.length<6+n*8)return null;
+  const first=dv.getFloat32(6),bpm=n===1?dv.getFloat32(10):null;return{first,bpm:bpm&&bpm>40&&bpm<250?bpm:null};
+}
+/* hot cues importados → 4 pads de FusiónDJ (A-D); se usan solo si el tema no tiene cues propios */
+function importedCues(t){return t.cuesImp&&t.cuesImp.slice(0,4)}
 
 /* ================= EFFECTS ================= */
 function makeIR(sec=2.5,decay=3){const len=Math.floor(sec*ctx.sampleRate),b=ctx.createBuffer(2,len,ctx.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,decay)}return b}
@@ -686,7 +716,7 @@ class Deck{
       this.buffer=sb||buf;this.revBuf=null;this.track=track;this.offset=0;this.stemOn=[true,true,true,true];this.applyStems(true);this.loop=null;this.ui.lp.forEach(b=>b.classList.remove('on'));
       this.bpm=r.bpm;this.grid=r.grid;if(!track.bpm)track.bpm=r.bpm;if(!track.dur)track.dur=buf.duration;
       this.keyShift=0;this.ui.ks.textContent='0';this.updateShifter();
-      this.cuePoint=r.grid;this.cues=cueStore[track.uid]||(cueStore[track.uid]=[null,null,null,null]);
+      this.cuePoint=r.grid;this.cues=cueStore[track.uid]||(cueStore[track.uid]=[null,null,null,null]);this.applyImported(true);
       this.peaks=r.peaks;this.drawOverview();this.setVideo(track);
       this.ui.ttl.textContent=(track.artist?track.artist+' – ':'')+track.title;this.ui.dur.textContent=fmt(buf.duration);
       this.updateInfo();this.updateCueUI();this.fx&&this.fx.onBpm();lastLoaded=this;renderSuggestions();renderLib();
@@ -787,7 +817,15 @@ class Deck{
   cue(){if(!this.buffer)return;if(this.playing){this.pause();this.offset=this.cuePoint}else{this.cuePoint=this.quant(this.offset)}}
   quant(t){if(!this.bpm)return t;return this.grid+Math.round((t-this.grid)/this.beat)*this.beat}
   hotcue(i,del){if(!this.buffer)return;if(del){this.cues[i]=null}else if(this.cues[i]==null){this.cues[i]=this.playing?this.position:this.offset}else{this.seek(this.cues[i]);if(!this.playing)this.play()}this.updateCueUI()}
-  updateCueUI(){this.ui.hc.forEach((b,i)=>b.classList.toggle('set',this.cues[i]!=null));saveCues()}
+  updateCueUI(){const imp=this.track&&importedCues(this.track);this.ui.hc.forEach((b,i)=>{const on=this.cues[i]!=null;b.classList.toggle('set',on);
+    const c=imp&&imp[i]&&on&&Math.abs(imp[i].pos-this.cues[i])<.01?imp[i]:null;b.title=on?(c&&c.name?c.name+' · ':'')+fmt(this.cues[i])+(c?' ('+this.track.cueSrc+')':''):'Clic: crear · Mayús+clic: borrar';b.style.borderColor=c&&c.color?c.color:''});saveCues()}
+  applyImported(silent){
+    const t=this.track;if(!t)return;let msg=[];
+    if(t.gridAt!=null){const bpm=t.bpm||this.bpm;if(bpm){this.bpm=bpm;const b=60/bpm;this.grid=((t.gridAt%b)+b)%b;msg.push('beatgrid')}}
+    const imp=importedCues(t);if(imp&&imp.some(Boolean)&&this.cues.every(x=>x==null)){imp.forEach((c,i)=>{this.cues[i]=c?c.pos:null});msg.push('hot cues')}
+    if(t.memCue!=null)this.cuePoint=t.memCue;else if(t.gridAt!=null)this.cuePoint=this.grid;
+    this.updateCueUI();this.updateInfo();if(msg.length&&!silent)toast(`📍 Deck ${this.id}: ${msg.join(' y ')} de ${t.cueSrc}`);
+  }
   toggleLoop(beats){
     if(!this.buffer)return;
     if(this.loop&&this.loop.beats===beats){this.clearLoop();return}
@@ -917,12 +955,15 @@ async function addFiles(files){
     if(tags.TIT2)t.title=tags.TIT2;if(tags.TPE1)t.artist=tags.TPE1;
     if(tags.TBPM&&+tags.TBPM>0){t.bpm=Math.round(+tags.TBPM*10)/10;t.src='etiquetas'}
     if(tags.TKEY){const k=parseKey(tags.TKEY);if(k){t.key=k;t.src='etiquetas'}}
+    if(tags.seratoCues){t.cuesImp=tags.seratoCues;t.cueSrc='Serato'}
+    if(tags.seratoGrid){t.gridAt=tags.seratoGrid.first;if(tags.seratoGrid.bpm&&!t.bpm)t.bpm=Math.round(tags.seratoGrid.bpm*100)/100;t.cueSrc=t.cueSrc||'Serato'}
     applyMeta(t);library.push(t);queue.push(t);
   }
   if(audio.length)toast(audio.length+' temas añadidos');
   renderLib();runQueue();if(typeof stems!=='undefined')stems.refreshKeys();
 }
-function applyMeta(t){const m=meta[t.file.name.toLowerCase()];if(!m)return;if(m.bpm)t.bpm=m.bpm;if(m.key)t.key=m.key;if(m.title)t.title=m.title;if(m.artist)t.artist=m.artist;t.src=m.src}
+function applyMeta(t){const m=meta[t.file.name.toLowerCase()];if(!m)return;if(m.bpm)t.bpm=m.bpm;if(m.key)t.key=m.key;if(m.title)t.title=m.title;if(m.artist)t.artist=m.artist;t.src=m.src;
+  if(m.cues&&m.cues.some(Boolean)){t.cuesImp=m.cues;t.cueSrc=m.src}if(m.memCue!=null)t.memCue=m.memCue;if(m.gridAt!=null){t.gridAt=m.gridAt;t.cueSrc=t.cueSrc||m.src}}
 async function runQueue(){
   if(analyzing)return;analyzing=true;
   while(queue.length){
@@ -945,7 +986,7 @@ let rq;function renderLib(){cancelAnimationFrame(rq);rq=requestAnimationFrame(_r
 function _renderLib(){
   const l=filtered();$('#libCount').textContent=library.length+' temas';if(!library.length)return;
   selIdx=clamp(selIdx,0,Math.max(0,l.length-1));
-  $('#libBody').innerHTML=l.map((t,i)=>`<tr data-i="${i}" class="${i===selIdx?'sel':''} ${played.includes(t.id)?'played':''}"><td class="t" title="${esc(t.title)}">${stemIcon(t)}${esc(t.title)}</td><td class="t">${esc(t.artist)}</td><td>${t.bpm??'…'}</td>
+  $('#libBody').innerHTML=l.map((t,i)=>`<tr data-i="${i}" class="${i===selIdx?'sel':''} ${played.includes(t.id)?'played':''}"><td class="t" title="${esc(t.title)}">${stemIcon(t)}${t.cuesImp||t.gridAt!=null?`<span title="Hot cues / beatgrid de ${esc(t.cueSrc||'')}">📍 </span>`:''}${esc(t.title)}</td><td class="t">${esc(t.artist)}</td><td>${t.bpm??'…'}</td>
     <td>${t.key?`<span class="key" style="background:${keyColor(t.key)}">${t.key}</span>`:'…'}</td><td>${t.energy??'…'}</td><td>${t.dur?fmt(t.dur):'…'}</td><td class="muted">${t.src}</td>
     <td><button data-load="A" data-id="${t.id}">A</button> <button data-load="B" data-id="${t.id}">B</button></td></tr>`).join('');
 }
@@ -985,18 +1026,35 @@ async function importList(f){
 $('#histBtn').onclick=()=>{if(!played.length)return toast('Todavía no has tocado ningún tema');
   const lines=played.map((id,i)=>{const t=library.find(x=>x.id===id);return t?`${i+1}. ${t.artist?t.artist+' – ':''}${t.title.replace(/^🎬 /,'')}${t.bpm?` (${t.bpm} BPM${t.key?', '+t.key:''})`:''}`:''}).filter(Boolean);
   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\n')+'\n'],{type:'text/plain'}));a.download='historial-fusiondj-'+new Date().toISOString().slice(0,10)+'.txt';a.click()};
+function rbMarks(t){
+  // POSITION_MARK: Num 0-7 = hot cue A-H, Num -1 = memory cue; Start en segundos. TEMPO: Inizio = primer beat.
+  const cues=[null,null,null,null,null,null,null,null];let memCue=null;
+  t.querySelectorAll(':scope > POSITION_MARK').forEach(m=>{const num=+m.getAttribute('Num'),pos=+m.getAttribute('Start');if(!isFinite(pos))return;
+    const r=m.getAttribute('Red'),g=m.getAttribute('Green'),bl=m.getAttribute('Blue');const color=r!=null?'#'+[r,g,bl].map(x=>(+x).toString(16).padStart(2,'0')).join(''):null;
+    if(num>=0&&num<8)cues[num]={pos,name:m.getAttribute('Name')||'',color};else if(num===-1&&(memCue==null||pos<memCue))memCue=pos});
+  const tp=t.querySelector(':scope > TEMPO');const gridAt=tp?+tp.getAttribute('Inizio'):null;
+  return{cues,memCue,gridAt:isFinite(gridAt)?gridAt:null};
+}
+function vdjMarks(s){
+  // VirtualDJ: <Poi Type="cue" Num="1" Pos="12.3" Name=".."/> y <Poi Type="beatgrid" Pos=".."/>
+  const cues=[null,null,null,null,null,null,null,null];let gridAt=null;
+  s.querySelectorAll('Poi').forEach(p=>{const ty=(p.getAttribute('Type')||'cue').toLowerCase(),pos=+p.getAttribute('Pos');if(!isFinite(pos))return;
+    if(ty==='cue'){const num=+p.getAttribute('Num');if(num>=1&&num<=8)cues[num-1]={pos,name:p.getAttribute('Name')||'',color:null}}else if(ty==='beatgrid'&&gridAt==null)gridAt=pos});
+  return{cues,gridAt};
+}
 async function importXml(file){
   const doc=new DOMParser().parseFromString(await file.text(),'application/xml');const root=doc.documentElement;let n=0,kind='';
   if(root.tagName==='DJ_PLAYLISTS'){kind='rekordbox';const idMap={};
-    doc.querySelectorAll('COLLECTION > TRACK').forEach(t=>{const loc=t.getAttribute('Location');if(!loc)return;idMap[t.getAttribute('TrackID')]=baseName(loc);meta[baseName(loc)]={bpm:+t.getAttribute('AverageBpm')||null,key:parseKey(t.getAttribute('Tonality')),title:t.getAttribute('Name'),artist:t.getAttribute('Artist'),src:'rekordbox'};n++});
+    doc.querySelectorAll('COLLECTION > TRACK').forEach(t=>{const loc=t.getAttribute('Location');if(!loc)return;idMap[t.getAttribute('TrackID')]=baseName(loc);meta[baseName(loc)]={bpm:+t.getAttribute('AverageBpm')||null,key:parseKey(t.getAttribute('Tonality')),title:t.getAttribute('Name'),artist:t.getAttribute('Artist'),src:'rekordbox',...rbMarks(t)};n++});
     doc.querySelectorAll('PLAYLISTS NODE[Type="1"]').forEach(nd=>{const byLoc=nd.getAttribute('KeyType')==='1';addPlaylist('rekordbox: '+nd.getAttribute('Name'),[...nd.children].filter(c=>c.tagName==='TRACK').map(c=>byLoc?baseName(c.getAttribute('Key')||''):idMap[c.getAttribute('Key')]))})}
   else if(/virtualdj/i.test(root.tagName)){kind='VirtualDJ';
     doc.querySelectorAll('Song').forEach(s=>{const fp=s.getAttribute('FilePath');if(!fp)return;const tg=s.querySelector('Tags'),sc=s.querySelector('Scan');let bpm=sc?+sc.getAttribute('Bpm'):0;if(bpm>0&&bpm<5)bpm=60/bpm;
-      meta[baseName(fp)]={bpm:bpm?Math.round(bpm*10)/10:null,key:sc?parseKey(sc.getAttribute('Key')):null,title:tg?.getAttribute('Title')||'',artist:tg?.getAttribute('Author')||'',src:'VirtualDJ'};n++})}
+      meta[baseName(fp)]={bpm:bpm?Math.round(bpm*10)/10:null,key:sc?parseKey(sc.getAttribute('Key')):null,title:tg?.getAttribute('Title')||'',artist:tg?.getAttribute('Author')||'',src:'VirtualDJ',...vdjMarks(s)};n++})}
   else return toast('XML no reconocido (se esperaba rekordbox o VirtualDJ)');
-  let applied=0;library.forEach(t=>{if(meta[t.file.name.toLowerCase()]){applyMeta(t);applied++}});
+  let applied=0,withCues=0;library.forEach(t=>{if(meta[t.file.name.toLowerCase()]){applyMeta(t);applied++;if(t.cuesImp)withCues++}});
+  decks.forEach(d=>{if(d.track&&d.track.cuesImp)d.applyImported()});
   if(kind==='rekordbox'&&Object.keys(playlists).some(k=>k.startsWith('rekordbox:')))kind+=' (con playlists)';
-  toast(`${kind}: ${n} temas importados, ${applied} coinciden con tu biblioteca`);renderLib();renderSuggestions();
+  toast(`${kind}: ${n} temas importados, ${applied} coinciden con tu biblioteca${withCues?`, ${withCues} con hot cues`:''}`);renderLib();renderSuggestions();
 }
 
 /* ================= SUGGESTIONS ================= */
