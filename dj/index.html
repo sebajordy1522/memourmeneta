@@ -250,7 +250,7 @@ kbd{background:#232b3c;border-radius:3px;padding:0 4px;font-size:11px}
   <div class="libtools"><strong>💿 DVS: vinilos o CD con código de tiempo</strong><span class="grow"></span>
     <button id="dvsScan" title="El navegador solo enseña las tarjetas de sonido si das permiso de micrófono (no se graba nada)">Buscar tarjetas de sonido</button></div>
   <div id="dvsRows"></div>
-  <div class="muted" style="margin-top:4px">Conecta los platos (o CDJ) a una tarjeta de sonido con entradas (por ejemplo, la de Serato o Traktor), pon el vinilo de control y elige en cada deck la tarjeta y las entradas. El vinilo controla el deck como uno de verdad: velocidad, sentido, scratch y paradas. Funciona en <b>modo relativo</b>: la posición de la aguja no se lee, así que levantarla y soltarla en otra parte no salta (usa los hot cues o la forma de onda). El fader de tempo del deck no se usa mientras el DVS está activo. Si el tema va al revés, pulsa «⇄» (también se corrige solo al empezar).</div>
+  <div class="muted" style="margin-top:4px">Conecta los platos (o CDJ) a una tarjeta de sonido con entradas (por ejemplo, la de Serato o Traktor), pon el vinilo de control y elige en cada deck la tarjeta y las entradas. El vinilo controla el deck como uno de verdad: velocidad, sentido, scratch y paradas. En <b>modo absoluto</b> la posición del tema sigue a la aguja: soltarla en otra parte del disco salta ahí (al usar un hot cue, un loop o la forma de onda pasa a relativo, como en Serato). En <b>modo relativo</b> solo cuenta el movimiento del plato. El Traktor MK2 funciona solo en relativo. El fader de tempo del deck no se usa mientras el DVS está activo. Si el tema va al revés, pulsa «⇄» (también se corrige solo al empezar).</div>
 </section>
 
 <section class="panel" style="margin-top:10px">
@@ -964,7 +964,7 @@ class Deck{
   scratchTick(){
     const sc=this.scr;if(!sc||!this.buffer)return;const t=ctx.currentTime,dt=Math.max(.004,t-sc.last);sc.last=t;
     // DVS: la velocidad ya viene medida del vinilo (sc.dvs); jog/ratón: se calcula de lo que se movió
-    const target=sc.dvs!=null?sc.dvs:sc.acc/dt;sc.acc=0;sc.vel=sc.vel*.55+target*.45;if(Math.abs(sc.vel)<.01)sc.vel=0;sc.vel=clamp(sc.vel,-8,8);
+    const target=sc.dvs!=null?sc.dvs+(sc.dvsCorr||0):sc.acc/dt;sc.acc=0;sc.vel=sc.vel*.55+target*.45;if(Math.abs(sc.vel)<.01)sc.vel=0;sc.vel=clamp(sc.vel,-8,8);
     const v=sc.vel,dur=this.buffer.duration;sc.pos=clamp(sc.pos+v*dt,0,dur-.01);
     if(this.loop&&v>0&&sc.pos>=this.loop.end){sc.pos=this.loop.start+(sc.pos-this.loop.end)%(this.loop.end-this.loop.start);this.scratchSrcStop();sc.dir=0}
     this.offset=sc.pos;const dir=Math.sign(v);
@@ -1031,7 +1031,7 @@ class Deck{
   pause(){if(!this.playing)return;this.endBend();this.offset=this.position;this.token++;try{this.src.stop()}catch(e){}this.src.disconnect();this.src=null;this.playing=false;this.ui.play.classList.remove('on')}
   toggle(){this.playing?this.pause():this.play()}
   seek(t){if(!this.buffer)return;if(this.track&&stems.cur&&stems.cur.uid===this.track.uid)stems.prio(this.track,t);t=clamp(t,0,this.buffer.duration-.01);if(this.loop&&(t<this.loop.start||t>this.loop.end))this.clearLoop();
-    if(this.scr){const sc=this.scr;sc.pos=this.offset=t;this.scratchSrcStop();sc.dir=0;return} // scratch o DVS: salta sin cortar el control
+    if(this.scr){const sc=this.scr;this.dvsRel();sc.pos=this.offset=t;this.scratchSrcStop();sc.dir=0;return} // scratch o DVS: salta sin cortar el control
     if(this.playing){this.pause();this.offset=t;this.play()}else this.offset=t}
   cue(){if(!this.buffer)return;if(this.playing){this.pause();this.offset=this.cuePoint}else{this.cuePoint=this.quant(this.offset)}}
   quant(t){if(!this.bpm)return t;return this.grid+Math.round((t-this.grid)/this.beat)*this.beat}
@@ -1064,8 +1064,10 @@ class Deck{
     if(importedLoops(t))msg.push('loops guardados');this.updateLoopUI();
     this.updateCueUI();this.updateInfo();if(msg.length&&!silent)toast(`📍 Deck ${this.id}: ${msg.join(' y ')} de ${t.cueSrc}`);
   }
+  // DVS absoluto: un salto o un loop lo decide el deck, no la aguja → pasar a relativo
+  dvsRel(){if(this.scr&&this.scr.dvsAbs&&window.FusionDVS)FusionDVS.toRelative(this.id)}
   toggleLoop(beats){
-    if(!this.buffer)return;
+    if(!this.buffer)return;this.dvsRel();
     if(this.loop&&this.loop.beats===beats){this.clearLoop();return}
     this.rebase();const start=this.loop?this.loop.start:Math.max(0,this.quant(this.position)),end=Math.min(this.buffer.duration,start+beats*this.beat);
     this.loop={start,end,beats};if(this.offset>end)this.offset=start;
