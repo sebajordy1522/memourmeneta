@@ -11,6 +11,15 @@ El análisis comparativo está en [ANALISIS.md](ANALISIS.md).
 4. Si tienes auriculares, elige el modo en **Salidas de audio** y pulsa **🎧 CUE** en el canal que quieras preescuchar.
 5. Carga temas en los decks A y B y mezcla. El panel **¿Qué pongo ahora?** te propone los siguientes temas.
 
+**Versión de escritorio (Windows, macOS y Linux):** la carpeta `escritorio/` convierte FusiónDJ en una aplicación con su propia ventana (Electron). Funciona sin servidor ni navegador, con los stems a toda velocidad, y no pide permiso cada vez para MIDI, las Traktor (HID) ni las entradas del DVS. «Conectar Traktor» elige sola la controladora y el proyector se abre en otra ventana.
+```
+cd dj/escritorio
+npm install
+npm start            # abrir la app
+npm run dist         # crear el instalador del sistema donde lo ejecutes (.exe, .dmg o AppImage)
+```
+El instalador de Windows se crea en Windows y el de macOS en un Mac (`npm run dist:win`, `npm run dist:mac`). Para distribuir en Mac sin avisos hace falta firmar la app con una cuenta de desarrollador de Apple.
+
 ## Funciones
 **Mezcla**
 - 2 decks: play, cue, sync con alineación de beat, 4 hot cues (se guardan por canción), loops de 1/2/4/8 beats, tempo ±8/16/50 %, jog y forma de onda con beatgrid.
@@ -21,6 +30,7 @@ El análisis comparativo está en [ANALISIS.md](ANALISIS.md).
 **Efectos (los más usados por los DJ)**
 - Efectos de deck: **BRAKE**, **BACKSPIN**, **ECHO OUT**, **ROLL** ½ · ¼ · ⅛ y **CENSOR**. ROLL y CENSOR funcionan mientras mantienes pulsado y, al soltar, el tema sigue donde iba (modo *slip*).
 - 13 efectos incluidos: eco, ping-pong, reverb, flanger, phaser, filtro automático, *noise* (subida), chorus, vinilo lo-fi, bitcrusher, distorsión y gate. Se pueden añadir packs `.json` o reverbs `.wav` desde un archivo o una URL.
+- **Plugins WAM 2.0 (WebAudioModules):** el formato abierto de plugins de audio para la web. Pega la URL del `index.js` de un plugin en «Packs de efectos» y pulsa «Descargar». Aparece en el FX de los decks; «Parámetro» mueve su primer control y **🎛️ Plugin** abre su interfaz. Los plugins añadidos se recuerdan. Se incluye uno de ejemplo, «Eco de cinta» (`plugins/eco-cinta/`), que sirve también de plantilla para hacer los tuyos. El sitio del plugin tiene que permitir cargarlo (CORS).
 
 **Vídeo**
 - Añade vídeos (MP4/WebM/MOV) como si fueran canciones: el vídeo sigue al deck (tempo, cues, loops, efectos).
@@ -88,6 +98,10 @@ python3 pruebas/generar-archivos.py && node pruebas/prueba-general.js
 ```
 `pruebas/prueba-dvs.js` comprueba el DVS con un vinilo simulado (14 puntos): velocidad, pitch, al revés, aguja levantada, hot cues y loops, entradas 3-4, cables cruzados, Traktor y 45 rpm, y estabilidad con ruido.
 
+`pruebas/prueba-plugins.js` comprueba los plugins WAM (10 puntos): carga, sonido, interfaz, control «Parámetro», URL, recordar tras recargar y limpieza.
+
+`pruebas/prueba-escritorio.js` abre la app de escritorio (13 puntos): ventana, aislamiento entre orígenes, análisis y reproducción, FLAC de Serato, key lock, permisos de MIDI, HID y entradas de audio sin preguntar, plugins WAM, proyector y enlaces externos. En Linux sin pantalla: `xvfb-run -a -s '-screen 0 1920x1080x24' node pruebas/prueba-escritorio.js`.
+
 `pruebas/prueba-stems.js` comprueba 14 puntos de los stems: separación, cambio sin cortes, ACAPELLA, brake/backspin/key lock/loops con stems, caché y borrado.
 
 ## Formato de pack de efectos
@@ -96,10 +110,11 @@ python3 pruebas/generar-archivos.py && node pruebas/prueba-general.js
   "effects": [ { "name": "Eco", "type": "delay", "params": { "beats": 0.75, "feedback": 0.5 } },
                { "name": "Iglesia", "type": "reverb", "ir": "iglesia.wav" } ] }
 ```
-Tipos: `delay`, `reverb`, `flanger`, `phaser`, `autofilter`, `crush`, `dist`, `gate`.
+Tipos: `delay`, `reverb`, `flanger`, `phaser`, `autofilter`, `crush`, `dist`, `gate`, `pingpong`, `chorus`, `noise`, `vinyl` y `wam` (plugin WAM 2.0: `{ "name": "Mi plugin", "type": "wam", "url": "https://…/index.js" }`).
 Las rutas `ir` se resuelven respecto al `.json`. Al descargar por URL, el servidor tiene que permitir CORS.
 
 ## Hoja de ruta (siguiente fase)
 - Stems con un modelo más pequeño y rápido para equipos lentos.
 - Más mapeos listos.
-- Versión de escritorio (JUCE o Electron) para cargar plugins **VST3/AU** de verdad.
+- Plugins **VST3/AU** nativos: la app de escritorio ya existe, pero cargar VST3/AU necesita un motor de audio nativo (C++ con JUCE) unido a la app; de momento se usan plugins WAM 2.0.
+- DVS en **modo absoluto** (leer la posición de la aguja en el vinilo de control).

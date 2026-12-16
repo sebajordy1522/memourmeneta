@@ -1,0 +1,33 @@
+{
+  "name": "fusiondj",
+  "productName": "FusiónDJ",
+  "version": "1.0.0",
+  "description": "FusiónDJ como aplicación de escritorio (Windows, macOS y Linux)",
+  "main": "main.js",
+  "license": "UNLICENSED",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder",
+    "dist:win": "electron-builder --win",
+    "dist:mac": "electron-builder --mac",
+    "dist:linux": "electron-builder --linux"
+  },
+  "devDependencies": {
+    "electron": "^45.7.0",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "cl.fusiondj.app",
+    "productName": "FusiónDJ",
+    "files": ["main.js", "package.json"],
+    "extraResources": [
+      { "from": "..", "to": "dj", "filter": ["**/*", "!escritorio/**", "!pruebas/**", "!herramientas/**", "!**/node_modules/**", "!stems/modelos/**"] }
+    ],
+    "mac": { "category": "public.app-category.music", "target": ["dmg"],
+      "extendInfo": { "NSMicrophoneUsageDescription": "FusiónDJ usa las entradas de audio para el DVS (vinilos con código de tiempo).", "NSBluetoothAlwaysUsageDescription": "Para controladores MIDI por Bluetooth." } },
+    "win": { "target": ["nsis"] },
+    "linux": { "target": ["AppImage"], "category": "Audio" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+  }
+}
