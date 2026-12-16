@@ -35,6 +35,7 @@ canvas.zoom{height:90px}canvas.ov{height:34px;margin-top:4px;cursor:pointer}
 .hc{width:42px;padding:8px 0}
 .hc.set{background:#3b2a12;border-color:var(--warn);color:var(--warn)}
 .lp.on,.sl.on{background:#13304a;border-color:var(--a)}
+#wamWin{position:fixed;right:16px;bottom:16px;z-index:60;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;box-shadow:0 8px 30px #000a;max-width:min(92vw,720px);max-height:80vh;overflow:auto}
 .dvsrow{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:4px 0}.dvsrow select{width:auto;max-width:240px}
 .dvsm{display:inline-block;width:80px;height:8px;background:#0006;border-radius:4px;overflow:hidden}.dvsm i{display:block;height:100%;width:0;background:var(--a)}
 .sl{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom-width:3px}
@@ -255,7 +256,7 @@ kbd{background:#232b3c;border-radius:3px;padding:0 4px;font-size:11px}
 <section class="panel" style="margin-top:10px">
   <div class="libtools adv"><strong>Packs de efectos</strong>
     <button id="fxFileBtn">Cargar pack (.json) o reverb (.wav)</button><input type="file" id="fxFile" accept=".json,.wav,.aif,.aiff,.mp3,.ogg,.flac" multiple hidden>
-    <input type="url" id="fxUrl" placeholder="https://… URL de un pack .json o un .wav" style="width:320px"><button id="fxUrlBtn">Descargar</button>
+    <input type="url" id="fxUrl" placeholder="https://… URL de un pack .json, un .wav o un plugin WAM (index.js)" style="width:360px" title="Plugins WAM 2.0: pega la URL de su index.js (el sitio debe permitir CORS)"><button id="fxUrlBtn">Descargar</button>
     <span class="muted" id="fxCount"></span>
   </div>
   <div class="muted" id="fxPacks"></div>
@@ -612,13 +613,13 @@ function importedLoops(t){return t&&t.loopsImp&&t.loopsImp.length?t.loopsImp:nul
 /* ================= EFFECTS ================= */
 function makeIR(sec=2.5,decay=3){const len=Math.floor(sec*ctx.sampleRate),b=ctx.createBuffer(2,len,ctx.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/len,decay)}return b}
 function shaper(fn,n=2048){const c=new Float32Array(n);for(let i=0;i<n;i++)c[i]=fn(i*2/(n-1)-1);return c}
-const FX_TYPES=['delay','reverb','flanger','phaser','autofilter','crush','dist','gate','pingpong','chorus','noise','vinyl'];
-const INSERT_TYPES=['autofilter','crush','dist','gate','vinyl'];
+const FX_TYPES=['delay','reverb','flanger','phaser','autofilter','crush','dist','gate','pingpong','chorus','noise','vinyl','wam'];
+const INSERT_TYPES=['autofilter','crush','dist','gate','vinyl','wam'];
 const fxLib=[];
 const fxPacks=[];
 function buildEffect(def,deck){
   const P=def.params||{},input=ctx.createGain(),output=ctx.createGain(),oscs=[],nodes=[input,output];
-  let set=()=>{},onBpm=()=>{};const now=()=>ctx.currentTime,beat=()=>60/(deck.effBpm()||120);
+  let set=()=>{},onBpm=()=>{},cleanup=()=>{},wam=null;const now=()=>ctx.currentTime,beat=()=>60/(deck.effBpm()||120);
   const osc=(f,type='sine')=>{const o=ctx.createOscillator();o.type=type;o.frequency.value=f;o.start();oscs.push(o);return o};
   const N=t=>{nodes.push(t);return t};
   switch(def.type){
@@ -653,8 +654,46 @@ function buildEffect(def,deck){
       onBpm=()=>l.frequency.setTargetAtTime(1/(beat()*(P.beats||.25)),now(),.02);set=v=>{g.gain.setTargetAtTime(1-v/2,now(),.02);lg.gain.setTargetAtTime(v/2,now(),.02)};break}
     default:input.connect(output);
   }
+  if(def.type==='wam'){
+    // plugin WAM 2.0: mientras carga, el audio pasa tal cual; luego entra → plugin → sale. «Parámetro» mueve su primer parámetro
+    wam={inst:null,node:null,dead:false,pv:null,def};input.connect(output);
+    wamInstance(def).then(inst=>{if(wam.dead){wamDestroy(inst);return}const n=inst.audioNode;try{input.disconnect(output)}catch(e){}input.connect(n);n.connect(output);wam.inst=inst;wam.node=n;if(wam.pv!=null)wamFirstParam(n,wam.pv);deck.updateFxGui&&deck.updateFxGui()})
+      .catch(err=>{console.warn(err);toast(`Plugin «${def.name}» no se pudo cargar: ${err.message}`)});
+    set=v=>{wam.pv=v;if(wam.node)wamFirstParam(wam.node,v)};
+    cleanup=()=>{wam.dead=true;if(wam.inst){try{input.disconnect(wam.node);wam.node.disconnect()}catch(e){}wamDestroy(wam.inst)}closeWamGui(wam)};
+  }
   onBpm();
-  return{input,output,set,onBpm,insert:INSERT_TYPES.includes(def.type),stop(){oscs.forEach(o=>{try{o.stop();o.disconnect()}catch(e){}});nodes.forEach(n=>{try{n.disconnect()}catch(e){}})}};
+  return{input,output,set,onBpm,wam,insert:INSERT_TYPES.includes(def.type),stop(){cleanup();oscs.forEach(o=>{try{o.stop();o.disconnect()}catch(e){}});nodes.forEach(n=>{try{n.disconnect()}catch(e){}})}};
+}
+/* ---- plugins WAM 2.0 (WebAudioModules): el formato abierto de plugins de audio para la web ---- */
+let wamHost=null;
+function wamInstance(def){
+  if(!wamHost)wamHost=import(new URL('wam/sdk.js',location.href).href).then(m=>m.initializeWamHost(ctx));
+  if(!def._mod)def._mod=import(def.url);
+  return Promise.all([wamHost,def._mod]).then(([[group],m])=>{const W=m&&m.default;if(!W||typeof W.createInstance!=='function')throw new Error('no es un plugin WAM 2.0');return W.createInstance(group,ctx)});
+}
+function wamDestroy(inst){try{inst.audioNode.destroy?inst.audioNode.destroy():inst.audioNode.disconnect()}catch(e){}}
+async function wamFirstParam(node,v){
+  try{if(!node._fzP)node._fzP=Promise.resolve(node.getParameterInfo?node.getParameterInfo():{}).then(i=>Object.values(i||{})[0]||null);
+    const p=await node._fzP;if(p&&node.setParameterValues)node.setParameterValues({[p.id]:{id:p.id,value:p.minValue+v*(p.maxValue-p.minValue),normalized:false}})}catch(e){}
+}
+const wamWin={el:null,owner:null};
+function closeWamGui(w){if(wamWin.owner===w&&wamWin.el){try{w.inst&&w.inst.destroyGui&&w.inst.destroyGui(wamWin.el.querySelector('.wamBody').firstChild)}catch(e){}wamWin.el.hidden=true;wamWin.el.querySelector('.wamBody').innerHTML='';wamWin.owner=null}}
+async function openWamGui(w,title){
+  if(!w||!w.inst)return toast('El plugin todavía se está cargando');
+  if(!wamWin.el){const el=document.createElement('div');el.id='wamWin';el.innerHTML='<div class="libtools"><strong class="wamTitle"></strong><span class="grow"></span><button class="wamClose">✕</button></div><div class="wamBody"></div>';document.body.appendChild(el);wamWin.el=el;el.querySelector('.wamClose').onclick=()=>closeWamGui(wamWin.owner)}
+  if(wamWin.owner)closeWamGui(wamWin.owner);
+  wamWin.el.querySelector('.wamTitle').textContent='🎛️ '+title;wamWin.el.hidden=false;wamWin.owner=w;
+  try{const g=await w.inst.createGui();if(wamWin.owner!==w)return;wamWin.el.querySelector('.wamBody').appendChild(g||Object.assign(document.createElement('div'),{className:'muted',textContent:'Este plugin no trae interfaz: usa el control «Parámetro».'}))}
+  catch(e){wamWin.el.querySelector('.wamBody').textContent='No se pudo abrir la interfaz del plugin: '+e.message}
+}
+async function addWam(url,quiet){
+  url=new URL(url,location.href).href;
+  const def={type:'wam',url,name:'Plugin WAM'};const inst=await wamInstance(def);def.name=(inst.name||inst.descriptor&&inst.descriptor.name||'Plugin WAM')+' (WAM)';wamDestroy(inst);
+  const ex=fxLib.findIndex(f=>f.type==='wam'&&f.url===url);if(ex>=0)fxLib.splice(ex,1);
+  addPack({name:'WAM: '+def.name.replace(/ \(WAM\)$/,''),author:inst.vendor||'',effects:[def]},url);
+  if(!quiet){try{const l=JSON.parse(localStorage.getItem('fusiondj.wams')||'[]');if(!l.includes(url)){l.push(url);localStorage.setItem('fusiondj.wams',JSON.stringify(l))}}catch(e){}}
+  return def;
 }
 function addPack(pack,origin){
   if(!pack||!Array.isArray(pack.effects))throw new Error('Formato de pack no válido');
@@ -758,7 +797,7 @@ class Deck{
       <div class="row adv"><button class="kl" data-ctl="${d}.keylock" title="Cambia el tempo sin cambiar el tono">🔒 KEY LOCK</button>
         <span class="muted" style="margin-left:6px">Tono</span><button data-ctl="${d}.key.down">−</button><span class="ks">0</span><button data-ctl="${d}.key.up">+</button>
         <button data-ctl="${d}.key.reset" title="Volver al tono original">0</button><select class="klm" title="Motor del key lock · Auto: alta calidad cuando el rango de tempo es ±16% o más · Normal: el más ligero, ideal para cambios pequeños · HQ: el más limpio para voces y melodías, y conserva la pegada de la batería"><option value="auto">Auto</option><option value="normal">Normal</option><option value="hq">HQ</option></select><button data-ctl="${d}.key.sync" title="Ajusta el tono para que case armónicamente con el otro deck">KEY SYNC</button></div>
-      <div class="fx row"><strong>FX</strong><select class="fxSel" style="max-width:150px"></select><button data-ctl="${d}.fx.on" class="fxOn">ON</button><button data-ctl="${d}.fx.next" title="Siguiente efecto">⟳</button>
+      <div class="fx row"><strong>FX</strong><select class="fxSel" style="max-width:150px"></select><button data-ctl="${d}.fx.on" class="fxOn">ON</button><button data-ctl="${d}.fx.next" title="Siguiente efecto">⟳</button><button class="fxGui" hidden title="Abre la interfaz del plugin">🎛️ Plugin</button>
         <label>Mezcla<input type="range" class="fxAmt" min="0" max="100" value="50" data-ctl="${d}.fx.amt"></label>
         <label class="adv">Parámetro<input type="range" class="fxPar" min="0" max="100" value="50" data-ctl="${d}.fx.param"></label></div>`;
     const q=s=>el.querySelector(s);
@@ -826,7 +865,8 @@ class Deck{
   }
   fillFxSelect(){const s=this.ui.fxSel,cur=s.value;s.innerHTML=fxLib.map((f,i)=>`<option value="${i}">${esc(f.name)}</option>`).join('');if(cur!==''&&fxLib[cur])s.value=cur;else if(fxLib.length&&!this.fx)this.setFx(0)}
   setFx(i){const def=fxLib[i];if(!def)return;if(this.fx){try{this.fxIn.disconnect(this.fx.input)}catch(e){}this.fx.stop()}
-    this.fx=buildEffect(def,this);this.fxIn.connect(this.fx.input);this.fx.output.connect(this.wet);this.fx.set(this.fxParam);this.applyFxMix()}
+    this.fx=buildEffect(def,this);this.fxIn.connect(this.fx.input);this.fx.output.connect(this.wet);this.fx.set(this.fxParam);this.applyFxMix();this.updateFxGui()}
+  updateFxGui(){const b=this.el.querySelector('.fxGui');if(!b)return;const w=this.fx&&this.fx.wam;b.hidden=!w;b.disabled=!(w&&w.inst);b.onclick=()=>openWamGui(w,`${w.def.name} · deck ${this.id}`)}
   applyFxMix(){const a=this.fxOn&&this.fx?this.fxAmt:0,ins=this.fx&&this.fx.insert,t=ctx.currentTime;this.wet.gain.setTargetAtTime(a,t,.02);this.dry.gain.setTargetAtTime(ins?1-a:1,t,.02)}
   async load(track,force){
     if(!track)return false;
@@ -1309,6 +1349,7 @@ async function loadFxFile(f){
 $('#fxUrlBtn').onclick=async()=>{
   const url=$('#fxUrl').value.trim();if(!url)return;
   try{const r=await fetch(url);if(!r.ok)throw new Error('HTTP '+r.status);
+    if(/\.m?js(\?|$)/i.test(url)||/javascript/.test(r.headers.get('content-type')||'')){const d=await addWam(url);toast(`Plugin «${d.name}» añadido: elígelo en el FX de un deck`);return}
     if(/json/.test(r.headers.get('content-type')||'')||/\.json(\?|$)/i.test(url)){const p=await r.json();await loadIRs(p,url);toast(`Pack «${p.name}»: ${addPack(p,url)} efectos`)}
     else{const ir=await ctx.decodeAudioData(await r.arrayBuffer());const name=decodeURIComponent(url.split('/').pop().split('?')[0]);addPack({name:'IR: '+name,effects:[{name:'Reverb '+name,type:'reverb',_ir:ir}]},url);toast('Reverb añadida')}
   }catch(err){toast('No se pudo descargar (¿el sitio permite CORS?): '+err.message)}
@@ -1318,6 +1359,10 @@ addPack({name:'Básico FusiónDJ',author:'incluido',effects:[
   {name:'Ping-pong 1/2',type:'pingpong',params:{beats:.5,feedback:.5}},{name:'Flanger',type:'flanger'},{name:'Phaser',type:'phaser'},{name:'Filtro auto',type:'autofilter',params:{beats:2}},
   {name:'Noise (subida)',type:'noise'},{name:'Chorus',type:'chorus'},{name:'Vinilo (lo-fi)',type:'vinyl'},
   {name:'Bitcrusher',type:'crush'},{name:'Distorsión',type:'dist'},{name:'Trance gate 1/4',type:'gate',params:{beats:.25}}]},'incluido');
+// plugin WAM de ejemplo incluido y los que el usuario haya añadido (se cargan al elegirlos)
+fxLib.push({name:'Eco de cinta (WAM)',type:'wam',url:new URL('plugins/eco-cinta/index.js',location.href).href,pack:'Plugins WAM'});
+try{for(const u of JSON.parse(localStorage.getItem('fusiondj.wams')||'[]'))addWam(u,true).catch(e=>console.warn('WAM no disponible',u,e))}catch(e){}
+refreshFxUI();
 fetch('fx-packs/ejemplo.json').then(r=>r.ok?r.json():null).then(async p=>{if(p){await loadIRs(p,new URL('fx-packs/ejemplo.json',location.href).href);addPack(p,'fx-packs/ejemplo.json')}}).catch(()=>{});
 
 /* ================= MIDI ================= */
