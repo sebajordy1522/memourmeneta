@@ -34,7 +34,8 @@ def convert(fname, deckbase=0, chan_deck=None):
     out, unknown = {}, []
     for c in t.iter('control'):
         g = c.findtext('group') or ''; k = c.findtext('key') or ''
-        st = int(c.findtext('status'), 16); no = int(c.findtext('midino'), 16)
+        try: st = int((c.findtext('status') or '').strip(), 0); no = int((c.findtext('midino') or '').strip(), 0)
+        except ValueError: continue   # sin número MIDI (algunos mapeos dejan controles a medias)
         opts = [o.tag.lower() for o in (c.find('options') if c.find('options') is not None else [])]
         if 'fourteen-bit-lsb' in opts or re.search(r'LSB$|LowValue$|Shift$|ShiftPressed$',k): continue
         typ = st & 0xF0; ch = st & 0x0F

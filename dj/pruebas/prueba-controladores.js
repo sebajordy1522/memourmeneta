@@ -8,7 +8,9 @@ const PUERTOS={'ddj-400':'DDJ-400','ddj-flx4':'DDJ-FLX4','ddj-sb3':'PIONEER DDJ-
   'mixtrack-platinum-fx':'Numark Mixtrack Platinum FX','party-mix':'Party Mix','inpulse-200':'DJControl Inpulse 200',
   'inpulse-300':'DJControl Inpulse 300','inpulse-500':'DJControl Inpulse 500','mc7000':'MC7000 MIDI 1',
   'ddj-sb2':'PIONEER DDJ-SB2','mixtrack-pro-fx':'Mixtrack Pro FX','starlight':'DJControl Starlight','mc4000':'DENON DJ MC4000',
-  'ddj-200':'DDJ-200','djcontrol-mix':'DJControl Mix','dj2go2-touch':'DJ2GO2 Touch'};
+  'ddj-200':'DDJ-200','djcontrol-mix':'DJControl Mix','dj2go2-touch':'DJ2GO2 Touch',
+  'mixage':'Reloop Mixage','beatmix-mk2':'Reloop Beatmix 4 MK2','terminal-mix':'Reloop Terminal Mix 4','kaoss-dj':'KAOSS DJ',
+  'jogvision':'DJControl Jogvision','rmx2':'Hercules DJ Console RMX2','djc-4':'Stanton DJC.4'};
 (async()=>{
  const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
  const p=await b.newPage({viewport:{width:1400,height:1200}});
@@ -24,20 +26,20 @@ const PUERTOS={'ddj-400':'DDJ-400','ddj-flx4':'DDJ-FLX4','ddj-sb3':'PIONEER DDJ-
  await ev(()=>{
    window.plug=names=>{__midi.inputs=new Map(names.map(n=>[n,{name:n,onmidimessage:null}]));__sent.length=0;
      __midi.outputs=new Map(names.map(n=>[n,{name:n,send:m=>__sent.push(m.join(','))}]));};
-   window.msg=(sub,v)=>{const[k,ch,num]=sub.split(':').map((x,i)=>i?+x:x);return k==='note'?[(v?0x90:0x80)|ch,num,v?127:0]:[0xB0|ch,num,v]};
+   window.msg=(sub,v)=>{const[k,ch,num]=sub.split(':').map((x,i)=>i?+x:x);if(k==='pb')return[0xE0|ch,v===127?127:0,v];return k==='note'?[(v?0x90:0x80)|ch,num,v?127:0]:[0xB0|ch,num,v]};
    window.send=(dev,sub,v)=>__midi.inputs.get(dev).onmidimessage({data:msg(sub,v)});
-   window.tap=(dev,sub)=>{send(dev,sub,1);send(dev,sub,0)};
+   window.tap=(dev,sub)=>{send(dev,sub,sub.startsWith('cc')?127:1);send(dev,sub,0)};
    window.keyFor=(p,ctl)=>Object.keys(p.map).find(k=>p.map[k].split('|')[0]===ctl&&!p.map[k].endsWith('|clr'));
  });
  await p.click('#midiBtn');await p.waitForTimeout(200);
- const n=await ev(()=>PERFILES.length);ok('Se cargan los mapeos listos',n===18,`${n} controladores`);
+ const n=await ev(()=>PERFILES.length);ok('Se cargan los mapeos listos',n===25,`${n} controladores`);
 
  // 1) detección por nombre de puerto (y que no confunda modelos parecidos)
  const det=await ev(P=>{const out={};for(const[id,name]of Object.entries(P)){plug([name]);hookInputs();out[id]=devProf[name]?.id||null}
-   const neg={};for(const name of['Party Mix MKII','DJControl Inpulse 200 MK2','Arturia KeyLab 49','DDJ-SX','DJControl Mix Ultra']){plug([name]);hookInputs();neg[name]=devProf[name]?.id||null}
+   const neg={};for(const name of['Party Mix MKII','DJControl Inpulse 200 MK2','Arturia KeyLab 49','DDJ-SX','DJControl Mix Ultra','Reloop Beatmix 4','Reloop Terminal Mix 8','DJ Console RMX']){plug([name]);hookInputs();neg[name]=devProf[name]?.id||null}
    return{out,neg}},PUERTOS);
  const bad=Object.entries(det.out).filter(([id,got])=>id!==got);
- ok('Reconoce los 17 controladores por su nombre',bad.length===0,bad.map(x=>x.join('→')).join(' '));
+ ok('Reconoce los 24 controladores por su nombre',bad.length===0,bad.map(x=>x.join('→')).join(' '));
  const x1=await ev(()=>{const out={};for(const name of['Traktor Kontrol X1','Traktor Kontrol X1 MK2','Kontrol X1 MK3']){plug([name]);hookInputs();out[name]=devProf[name]?.id||null}return out});
  ok('Reconoce la Traktor X1 (y no la X1 MK2/MK3, que usan otro MIDI)',x1['Traktor Kontrol X1']==='traktor-x1'&&!x1['Traktor Kontrol X1 MK2']&&!x1['Kontrol X1 MK3'],JSON.stringify(x1));
  ok('No confunde modelos parecidos (MKII, MK2, otros)',Object.values(det.neg).every(x=>x===null),JSON.stringify(det.neg));
@@ -56,7 +58,7 @@ const PUERTOS={'ddj-400':'DDJ-400','ddj-flx4':'DDJ-FLX4','ddj-sb3':'PIONEER DDJ-
      const tk=k('A.tempo'),inv=P.map[tk].endsWith('|inv');send(port,tk,127);f.tempo=+A.ui.tempo.value===(inv?-100:100);f.tempoDir=inv?'invertido':'directo';send(port,tk,64);
      A.cues[0]=null;tap(port,k('A.hc1'));f.hc=A.cues[0]!=null;
      const clr=Object.keys(P.map).find(x=>P.map[x]==='A.hc1|clr');if(clr){tap(port,clr);f.clr=A.cues[0]==null}else f.clr='—';
-     if(k('lib.scroll')){selIdx=0;renderLib();send(port,k('lib.scroll'),1);f.lib=selIdx===1;send(port,k('lib.scroll'),127);f.lib=f.lib&&selIdx===0}else f.lib='—';
+     if(k('lib.scroll')){const md=P.map[k('lib.scroll')].split('|')[1],[dn,up]=md==='c64'?[65,63]:md==='c64i'?[63,65]:[1,127];selIdx=0;renderLib();send(port,k('lib.scroll'),dn);f.lib=selIdx===1;send(port,k('lib.scroll'),up);f.lib=f.lib&&selIdx===0}else f.lib='—';
      if(k('xf')){send(port,k('xf'),0);f.xf=+document.querySelector('[data-ctl="xf"]').value===+document.querySelector('[data-ctl="xf"]').min}else f.xf='—';
      return f},[id,port]);
    const must=['play','led','jog','stop','tempo','hc'];const opt=['vol','eq','clr','lib','xf'];

@@ -19,7 +19,8 @@ P = []
 REV = {'ddj-400': 720, 'ddj-flx4': 720, 'ddj-sb3': 720, 'mixtrack-pro-3': 1200, 'mixtrack-platinum-fx': 1024, 'party-mix': 340,
        'inpulse-200': 248, 'inpulse-300': 248, 'inpulse-500': 720, 'mc7000': 894,
        'ddj-sb2': 720, 'mixtrack-pro-fx': 1024, 'starlight': 248, 'mc4000': 605,
-       'ddj-200': 128, 'djcontrol-mix': 248}
+       'ddj-200': 128, 'djcontrol-mix': 248,
+       'mixage': 620, 'beatmix-mk2': 800, 'terminal-mix': 800, 'kaoss-dj': 128, 'jogvision': 400, 'rmx2': 256, 'djc-4': 128}
 def perfil(id, name, match, fname, tips, deckbase=0, jog=None, tempo=None, drop=(), extra=None, pads8fx=None):
     m, _ = conv.convert(fname, deckbase)
     m = {k: v for k, v in m.items() if not any(re.fullmatch(d, v) for d in drop)}
@@ -100,6 +101,35 @@ perfil('ddj-200', 'Pioneer DDJ-200', r'DDJ-?200', 'Pioneer DDJ-200.midi.xml',
 perfil('djcontrol-mix', 'Hercules DJControl MIX', r'DJControl ?MIX(?! ?Ultra)', 'Hercules DJControl MIX.midi.xml',
        'Pads en modo HOT CUE: hot cues 1-4 (SHIFT + pad = borrar). Modo LOOP: loops de 1, 2, 4 y 8 beats. Modo SAMPLER: sampler 1-4. ' + J,
        tempo='inv')
+
+# Reloop: jog y navegador centrados en 64; pitch por «pitch bend» de 14 bits.
+DK = (('A', 0), ('B', 1))
+perfil('mixage', 'Reloop Mixage', r'Mixage', 'Reloop-Mixage.midi.xml',
+       'Pads: hot cues 1-4. El knob FILTER de cada canal es el filtro. El encoder TRAX mueve la lista. ' + J,
+       jog='c64', extra={**{n(0, x): f'{d}.play' for d, x in (('A', 0x0C), ('B', 0x1A))}, **{n(0, x): f'{d}.load' for d, x in (('A', 0x0D), ('B', 0x1B))},
+                         **{c(0, x): f'{d}.filter' for d, x in (('A', 0x73), ('B', 0x79))}, **{f'pb:{ch}:0': f'{d}.tempo' for d, ch in DK},
+                         c(0, 0x1F): 'lib.scroll|c64'})
+perfil('beatmix-mk2', 'Reloop Beatmix 2/4 MK2', r'Beatmix.*MK ?(2|II)', 'Reloop-Beatmix-2-4-MK2.midi.xml',
+       'Pads: modo CUE = hot cues 1-4 (SHIFT + pad = borrar), modo LOOP = loops de 1, 2, 4 y 8 beats, modo SAMPLER = sampler 1-4. '
+       'Usa las cubiertas 1 y 2. ' + J,
+       deckbase=0, jog='c64', extra={**{c(ch, 0x60): f'{d}.jog' for d, ch in (('A', 1), ('B', 2))}, **{f'pb:{ch}:0': f'{d}.tempo|inv' for d, ch in (('A', 1), ('B', 2))},
+                                     c(5, 0x60): 'lib.scroll|c64'})
+perfil('terminal-mix', 'Reloop Terminal Mix 2/4', r'Terminal ?Mix(?! ?8)', 'Reloop Terminal Mix 2-4.midi.xml',
+       'Pads: hot cues 1-4 (SHIFT + pad = borrar); en modo SAMPLER, sampler 1-4. El knob FILTER de cada canal es el filtro. Usa las cubiertas 1 y 2. ' + J,
+       jog='c64', extra={**{c(ch, x): f'{d}.{k}' for d, ch in DK for x, k in ((0x2C, 'high'), (0x2D, 'mid'), (0x2E, 'low'), (0x31, 'vol'))},
+                         **{f'pb:{ch}:0': f'{d}.tempo|inv' for d, ch in DK}, c(0, 0x3A): 'xf', c(0, 0x39): 'lib.scroll|c64'})
+perfil('kaoss-dj', 'Korg KAOSS DJ', r'KAOSS ?DJ', 'Korg-KAOSS-DJ.midi.xml',
+       'Pads: hot cues 1-3 (SHIFT + pad = borrar). La pantalla táctil KAOSS no se usa. El encoder BROWSE mueve la lista. ' + J,
+       extra={**{n(ch, 14): f'{d}.load' for d, ch in (('A', 7), ('B', 8))}, c(6, 30): 'lib.scroll|c64i'})
+perfil('jogvision', 'Hercules DJControl Jogvision', r'Jogvision', 'Hercules_DJControl_Jogvision.midi.xml',
+       'Pads en modo HOT CUE: hot cues 1-4 (SHIFT + pad = borrar). Modo SAMPLER: sampler 1-4. El knob de filtro de cada canal es el filtro. ' + J,
+       tempo='inv', extra={**{n(ch, 0x51): f'{d}.load' for d, ch in DK}, **{c(ch, 0x0F): f'{d}.filter' for d, ch in DK}, c(0, 0x4E): 'lib.scroll'})
+perfil('rmx2', 'Hercules DJ Console RMX2', r'RMX ?2', 'Hercules DJ Console RMX 2.midi.xml',
+       'Pads: hot cues 1-4. Botones de loop: 1, 2 y 4 beats. ' + J,
+       tempo='inv', extra={n(0, 0x2F): 'A.jogtouch', n(0, 0x40): 'B.jogtouch', n(0, 0x45): 'lib.up', n(0, 0x46): 'lib.down'})
+perfil('djc-4', 'Stanton DJC.4', r'DJC\.? ?4', 'Stanton-DJC-4.midi.xml',
+       'Pads: hot cues 1-4 (SHIFT + pad = borrar). El knob FILTER de cada canal es el filtro. Usa las cubiertas 1 y 2. ' + J,
+       jog='c64', extra={**{f'pb:{ch}:0': f'{d}.tempo' for d, ch in DK}, c(0, 0x0E): 'lib.scroll|c64'})
 
 # Numark DJ2GO2 Touch: el mapeo de Mixxx va todo por script; números tomados de su XML (Numark_DJ2GO2_Touch.midi.xml).
 DJ2GO2 = {c(15, 8): 'xf', c(15, 10): 'master', c(15, 12): 'hp.vol', c(15, 0): 'lib.scroll'}
