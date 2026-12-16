@@ -123,7 +123,7 @@ kbd{background:#232b3c;border-radius:3px;padding:0 4px;font-size:11px}
   <h1><span>Fusión</span><b>DJ</b></h1>
   <span class="pill" id="midiStatus">MIDI: sin conectar</span>
   <button id="midiBtn">Conectar MIDI</button>
-  <button id="hidBtn" title="Controladores HID (no MIDI): Native Instruments Traktor Kontrol S2 MK1 y MK2. Chrome, Edge u Opera en computador.">🎚️ Conectar Traktor</button>
+  <button id="hidBtn" title="Controladores HID (no MIDI) de Native Instruments: Traktor Kontrol S2 MK1, MK2 y MK3, S3, S4 MK2 y Z1. Chrome, Edge u Opera en computador.">🎚️ Conectar Traktor</button>
   <button id="learnBtn" title="Asigna los knobs y botones de tu controlador a cualquier control">MIDI Learn</button>
   <button id="mapExport" class="adv">Exportar mapeo</button>
   <button id="mapImportBtn" class="adv">Importar mapeo</button><input type="file" id="mapImport" accept=".json" hidden>
@@ -1284,7 +1284,7 @@ function applyCtl(full,val,kind,raw,key){
   if(el.hasAttribute('data-mom')){if(val>=.5&&was<.5)el.dispatchEvent(new Event('press'));else if(val<.5&&was>=.5)el.dispatchEvent(new Event('release'));return}
   if(val>=.5&&was<.5)el.click();
 }
-/* --- controladores HID (WebHID): Traktor Kontrol S2 MK1/MK2 --- */
+/* --- controladores HID (WebHID): Traktor Kontrol S2 MK1/MK2/MK3, S3, S4 MK2, Z1 --- */
 const HIDP=window.FusionHID||null,hidDevs=new Map();
 function hidName(dev,p){return`${p.name} (HID)`}
 function hidReportSizes(dev){const z={};for(const c of dev.collections||[])for(const r of c.outputReports||[]){let bits=0;for(const it of r.items||[])bits+=(it.reportSize||0)*(it.reportCount||0);if(bits)z[r.reportId]=Math.ceil(bits/8)}return z}
@@ -1302,9 +1302,10 @@ function onHid(dev,rid,bytes){
   const h=hidDevs.get(dev);if(!h)return;const{p,name,st}=h;
   for(const ev of HIDP.decode(p,st,rid,bytes)){
     if(ev.ctl==='shift'){prevVal[name+'|shift']=ev.val;continue}
-    let sub=ev.sub;
-    if(ev.kind==='note'){if(ev.val){if(st.shift>0&&lookupCtl(name,sub+'+s'))sub+='+s';st.held[ev.sub]=sub}else{sub=st.held[ev.sub]||sub;delete st.held[ev.sub]}}
-    else if(st.shift>0&&lookupCtl(name,sub+'+s'))sub+='+s';
+    if(ev.ctl&&ev.ctl.startsWith('mode:')){if(ev.val){const[,dk,m]=ev.ctl.split(':');(st.mode=st.mode||{})[dk]=m;toast(`Deck ${dk}: pads en modo ${m==='smp'?'SAMPLES':'HOT CUE'}`)}continue}
+    let sub=ev.sub;const alt=()=>{const base=lookupCtl(name,sub)||'';if(st.shift>0&&lookupCtl(name,sub+'+s'))return sub+'+s';if((st.mode||{})[base[0]]==='smp'&&lookupCtl(name,sub+'+m'))return sub+'+m';return sub};
+    if(ev.kind==='note'){if(ev.val){sub=alt();st.held[ev.sub]=sub}else{sub=st.held[ev.sub]||sub;delete st.held[ev.sub]}}
+    else sub=alt();
     const key=`${name}|${sub}`;
     if(learning&&learnTarget){if(ev.kind==='note'&&!ev.val)continue;maps[key]=learnTarget.dataset.ctl;saveMaps();logMidi(`Asignado ${sub} (${name}) → ${learnTarget.dataset.ctl}`);learnTarget.classList.remove('target');learnTarget=null;continue}
     const ctl=lookupCtl(name,sub);
@@ -1314,11 +1315,15 @@ function onHid(dev,rid,bytes){
 }
 function hidLeds(force){
   for(const[dev,{p,st}]of hidDevs){
-    const rep=HIDP.leds(p,c=>{if(c==='usb')return true;const m=c.match(/^([AB])\.loaded$/);if(m)return!!decks[m[1]==='A'?0:1].buffer;return ledState(c)},st.sizes);
+    const rep=HIDP.leds(p,c=>{if(c.startsWith('usb'))return true;let m;
+      if((m=c.match(/^mode:([AB]):(\w+)$/)))return((st.mode||{})[m[1]]||'hc')===m[2];
+      if((m=c.match(/^([AB])\.(loaded|vu)$/))){const d=decks[m[1]==='A'?0:1];return m[2]==='vu'?(d.vuLvl||0):!!d.buffer}
+      if((m=c.match(/^([AB])\.(hc\d|brake|spin|echoout|roll4)$/))&&(st.mode||{})[m[1]]==='smp')return'smp';
+      return ledState(c)},st.sizes);
     for(const[rid,b]of Object.entries(rep)){const sig=b.join(',');if(!force&&st.last[rid]===sig)continue;st.last[rid]=sig;dev.sendReport(+rid,b).catch(()=>{st.last[rid]=''})}
   }
 }
-setInterval(()=>{if(hidDevs.size)hidLeds(false)},80);
+setInterval(()=>{if(hidDevs.size)hidLeds(false)},50);
 $('#hidBtn').onclick=async()=>{
   if(!navigator.hid)return toast(isSafari?'Safari no tiene WebHID: para las Traktor S2 usa Chrome, Edge u Opera en el computador.':'Este navegador no tiene WebHID: usa Chrome, Edge u Opera en el computador.');
   if(!HIDP)return toast('Falta controladores-hid.js');
@@ -1334,6 +1339,7 @@ let ledCache={};
 function ledState(ctl){
   const m=ctl.match(/^([AB])\.(.+)$/);if(!m)return null;const d=decks[m[1]==='A'?0:1],k=m[2];let r;
   if(k.startsWith('stem.')){const i=STEM_KEYS.indexOf(k.slice(5));if(i>=0)return d.stemsReady()&&d.stemOn[i];return null}
+  if(k==='sync'){const o=decks[m[1]==='A'?1:0];if(!d.bpm||!o.bpm||!d.buffer||!o.buffer)return false;const r=d.effBpm()/o.effBpm();return[1,2,.5].some(x=>Math.abs(r*x-1)<.0015)}
   if(k==='vinyl')return d.vinyl;if(k==='scratchmode')return d.scrMode;if(k==='play')return d.playing;if(k==='cue')return!!d.buffer&&!d.playing;if(k==='pfl')return d.pflOn;if(k==='keylock')return d.keylock;if(k==='fx.on')return d.fxOn;
   if((r=k.match(/^hc(\d)$/)))return d.cues[+r[1]-1]!=null;if((r=k.match(/^loop(\d)$/)))return!!d.loop&&d.loop.beats===+r[1];
   if((r=k.match(/^roll(\d)$/)))return!!d.slip&&d.slip.act==='roll:'+(1/+r[1]);if(k==='censor')return!!d.slip&&d.slip.act==='censor';

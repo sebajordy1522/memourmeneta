@@ -29,7 +29,7 @@ const PUERTOS={'ddj-400':'DDJ-400','ddj-flx4':'DDJ-FLX4','ddj-sb3':'PIONEER DDJ-
    window.keyFor=(p,ctl)=>Object.keys(p.map).find(k=>p.map[k].split('|')[0]===ctl&&!p.map[k].endsWith('|clr'));
  });
  await p.click('#midiBtn');await p.waitForTimeout(200);
- const n=await ev(()=>PERFILES.length);ok('Se cargan los mapeos listos',n===14,`${n} controladores`);
+ const n=await ev(()=>PERFILES.length);ok('Se cargan los mapeos listos',n===15,`${n} controladores`);
 
  // 1) detección por nombre de puerto (y que no confunda modelos parecidos)
  const det=await ev(P=>{const out={};for(const[id,name]of Object.entries(P)){plug([name]);hookInputs();out[id]=devProf[name]?.id||null}
@@ -37,6 +37,8 @@ const PUERTOS={'ddj-400':'DDJ-400','ddj-flx4':'DDJ-FLX4','ddj-sb3':'PIONEER DDJ-
    return{out,neg}},PUERTOS);
  const bad=Object.entries(det.out).filter(([id,got])=>id!==got);
  ok('Reconoce los 14 controladores por su nombre',bad.length===0,bad.map(x=>x.join('→')).join(' '));
+ const x1=await ev(()=>{const out={};for(const name of['Traktor Kontrol X1','Traktor Kontrol X1 MK2','Kontrol X1 MK3']){plug([name]);hookInputs();out[name]=devProf[name]?.id||null}return out});
+ ok('Reconoce la Traktor X1 (y no la X1 MK2/MK3, que usan otro MIDI)',x1['Traktor Kontrol X1']==='traktor-x1'&&!x1['Traktor Kontrol X1 MK2']&&!x1['Kontrol X1 MK3'],JSON.stringify(x1));
  ok('No confunde modelos parecidos (MKII, MK2, otros)',Object.values(det.neg).every(x=>x===null),JSON.stringify(det.neg));
 
  // 2) cada controlador: play, volumen, EQ al centro, tempo, jog, hot cue (y borrar), navegador, crossfader, LED
@@ -103,6 +105,16 @@ const PUERTOS={'ddj-400':'DDJ-400','ddj-flx4':'DDJ-FLX4','ddj-sb3':'PIONEER DDJ-
    const a0=decks[0].pflOn,b0=decks[1].pflOn;send('DDJ-400',sub,0);tap('DDJ-400',sub);const res={A:decks[0].pflOn===a0,B:decks[1].pflOn!==b0};
    delete maps['DDJ-400|'+sub];saveMaps();return res});
  ok('MIDI Learn manda sobre el mapeo listo',learn.A&&learn.B,JSON.stringify(learn));
+
+ // Traktor X1: play con luz, EQ, encoder de jog (empujar), loop, navegador
+ const tx=await ev(async()=>{const port='Traktor Kontrol X1';plug([port]);hookInputs();const A=decks[0],f={};if(A.playing)A.pause();
+   const cc=(n,v)=>__midi.inputs.get(port).onmidimessage({data:[0xB0,n,v]});
+   cc(0x28,127);cc(0x28,0);await new Promise(r=>setTimeout(r,200));f.play=A.playing;f.led=__sent.includes('176,40,127');
+   cc(0x1a,1);f.nudge=A.bendDir===1;A.endBend();cc(0x1a,127);f.back=A.bendDir===-1;A.endBend();
+   cc(0x02,64);f.eq=+document.querySelector('[data-ctl="A.mid"]').value===0;
+   cc(0x1c,127);cc(0x1c,0);f.loop=!!A.loop&&A.loop.beats===4;cc(0x1c,127);cc(0x1c,0);
+   selIdx=0;renderLib();cc(0x11,1);f.lib=selIdx===1;A.pause();return f});
+ ok('Traktor X1: play con luz, jog (empujar), EQ, loop de 4 y navegador',Object.values(tx).every(Boolean),JSON.stringify(tx));
 
  // 5) selector manual: «Ninguno» y forzar un perfil en un puerto con otro nombre
  const sel=await ev(()=>{const s=document.querySelector('#ctrlSel');plug(['Mi controlador USB']);

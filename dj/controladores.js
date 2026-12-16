@@ -1,6 +1,6 @@
 /* Mapeos listos para controladores populares de FusiónDJ.
-   Los números MIDI salen de la documentación de cada fabricante, contrastados con los mapeos
-   libres del proyecto Mixxx (github.com/mixxxdj/mixxx, res/controllers). Clave: "tipo:canal:número".
+   Los números MIDI salen de los mapeos libres del proyecto Mixxx (github.com/mixxxdj/mixxx,
+   res/controllers, licencia GPL), generados con herramientas/generar-mapeos.py. Clave: "tipo:canal:número".
    Sufijos: |c64 = jog centrado en 64, |inv = fader invertido, |clr = borrar hot cue.
    Se puede editar a mano: añade un objeto con id, name, match (expresión regular del nombre del puerto MIDI), tips y map. */
 window.CONTROLADORES=[
@@ -1027,6 +1027,59 @@ window.CONTROLADORES=[
    "cc:15:12": "hp.vol",
    "cc:15:0": "lib.scroll",
    "cc:15:8": "xf"
+  }
+ },
+ {
+  "id": "traktor-x1",
+  "name": "Native Instruments Traktor Kontrol X1",
+  "match": "Kontrol ?X1(?! ?MK ?[23])",
+  "rev": 64,
+  "tips": "Controlador de efectos y loops para 2 decks (columna izquierda = A, derecha = B). Knobs 1-3 = agudos, medios y graves; knob 4 = mezcla del FX. Botones de knob 1-2 = FX encendido y siguiente efecto; botón 4 = CUE de auriculares. IN/OUT = loop de 4/8 tiempos; los botones de abajo: loops de 1 y 2, roll ¼ y ½, censura y BRAKE. El encoder del deck empuja el tema; el de navegación mueve la lista y su botón carga en el deck A.",
+  "map": {
+   "cc:0:86": "A.brake",
+   "cc:0:84": "A.censor",
+   "cc:0:36": "A.cue",
+   "cc:0:6": "A.fx.amt",
+   "cc:0:10": "A.fx.next",
+   "cc:0:8": "A.fx.on",
+   "cc:0:0": "A.high",
+   "cc:0:26": "A.jog",
+   "cc:0:22": "A.keylock",
+   "cc:0:19": "A.load",
+   "cc:0:72": "A.loop1",
+   "cc:0:74": "A.loop2",
+   "cc:0:28": "A.loop4",
+   "cc:0:30": "A.loop8",
+   "cc:0:4": "A.low",
+   "cc:0:2": "A.mid",
+   "cc:0:14": "A.pfl",
+   "cc:0:40": "A.play",
+   "cc:0:82": "A.roll2",
+   "cc:0:80": "A.roll4",
+   "cc:0:42": "A.sync",
+   "cc:0:66": "A.vinyl",
+   "cc:0:87": "B.brake",
+   "cc:0:85": "B.censor",
+   "cc:0:37": "B.cue",
+   "cc:0:7": "B.fx.amt",
+   "cc:0:11": "B.fx.next",
+   "cc:0:9": "B.fx.on",
+   "cc:0:1": "B.high",
+   "cc:0:27": "B.jog",
+   "cc:0:23": "B.keylock",
+   "cc:0:73": "B.loop1",
+   "cc:0:75": "B.loop2",
+   "cc:0:29": "B.loop4",
+   "cc:0:31": "B.loop8",
+   "cc:0:5": "B.low",
+   "cc:0:3": "B.mid",
+   "cc:0:15": "B.pfl",
+   "cc:0:41": "B.play",
+   "cc:0:83": "B.roll2",
+   "cc:0:81": "B.roll4",
+   "cc:0:43": "B.sync",
+   "cc:0:67": "B.vinyl",
+   "cc:0:17": "lib.scroll"
   }
  }
 ];

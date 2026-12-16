@@ -87,6 +87,25 @@ perfil('starlight', 'Hercules DJControl Starlight', r'Starlight', 'Hercules DJCo
 perfil('mc4000', 'Denon DJ MC4000', r'MC ?4000', 'Denon MC4000.midi.xml',
        'Pads en modo HOT CUE: hot cues 1-4 (SHIFT + pad = borrar). ' + J, tempo='inv')
 
+# Traktor Kontrol X1 (MK1, modo MIDI de fábrica): todo va por CC en el canal 1; las luces responden al mismo CC.
+# Números tomados del script de Mixxx (Traktor-Kontrol-X1.js). No tiene jog: su encoder empuja el tema.
+X1 = {c(0, 0): 'A.high', c(0, 1): 'B.high', c(0, 2): 'A.mid', c(0, 3): 'B.mid', c(0, 4): 'A.low', c(0, 5): 'B.low',
+      c(0, 6): 'A.fx.amt', c(0, 7): 'B.fx.amt', c(0, 0x0e): 'A.pfl', c(0, 0x0f): 'B.pfl',
+      c(0, 0x11): 'lib.scroll', c(0, 0x13): 'A.load', c(0, 0x1a): 'A.jog', c(0, 0x1b): 'B.jog',
+      c(0, 0x16): 'A.keylock', c(0, 0x17): 'B.keylock', c(0, 0x42): 'A.vinyl', c(0, 0x43): 'B.vinyl',
+      c(0, 0x1c): 'A.loop4', c(0, 0x1d): 'B.loop4', c(0, 0x1e): 'A.loop8', c(0, 0x1f): 'B.loop8',
+      c(0, 0x24): 'A.cue', c(0, 0x25): 'B.cue', c(0, 0x28): 'A.play', c(0, 0x29): 'B.play', c(0, 0x2a): 'A.sync', c(0, 0x2b): 'B.sync',
+      c(0, 0x08): 'A.fx.on', c(0, 0x09): 'B.fx.on', c(0, 0x0a): 'A.fx.next', c(0, 0x0b): 'B.fx.next',
+      c(0, 0x48): 'A.loop1', c(0, 0x49): 'B.loop1', c(0, 0x4a): 'A.loop2', c(0, 0x4b): 'B.loop2',
+      c(0, 0x50): 'A.roll4', c(0, 0x51): 'B.roll4', c(0, 0x52): 'A.roll2', c(0, 0x53): 'B.roll2',
+      c(0, 0x54): 'A.censor', c(0, 0x55): 'B.censor', c(0, 0x56): 'A.brake', c(0, 0x57): 'B.brake'}
+P.append({'id': 'traktor-x1', 'name': 'Native Instruments Traktor Kontrol X1', 'match': r'Kontrol ?X1(?! ?MK ?[23])', 'rev': 64,
+          'tips': 'Controlador de efectos y loops para 2 decks (columna izquierda = A, derecha = B). Knobs 1-3 = agudos, medios y graves; '
+                  'knob 4 = mezcla del FX. Botones de knob 1-2 = FX encendido y siguiente efecto; botón 4 = CUE de auriculares. '
+                  'IN/OUT = loop de 4/8 tiempos; los botones de abajo: loops de 1 y 2, roll ¼ y ½, censura y BRAKE. '
+                  'El encoder del deck empuja el tema; el de navegación mueve la lista y su botón carga en el deck A.',
+          'map': dict(sorted(X1.items(), key=lambda x: x[1]))})
+
 need = ['play', 'cue', 'sync', 'pfl', 'load', 'vol', 'tempo', 'jog', 'jogtouch', 'hc1', 'hc4']
 for p in P:
     vals = {v.split('|')[0] for v in p['map'].values() if not v.endswith('|clr')}
@@ -94,7 +113,7 @@ for p in P:
     print(f"{p['name']:34} {len(p['map']):3} entradas  faltan: {miss}  extras: {[x for x in ('xf','lib.scroll') if x not in vals]}")
 
 hdr = ('/* Mapeos listos para controladores populares de FusiónDJ.\n'
-       '   Los números MIDI salen de la documentación de cada fabricante, contrastados con los mapeos\n'
-       '   libres del proyecto Mixxx (github.com/mixxxdj/mixxx, res/controllers). Clave: "tipo:canal:número".\n'
+       '   Los números MIDI salen de los mapeos libres del proyecto Mixxx (github.com/mixxxdj/mixxx,\n'
+       '   res/controllers, licencia GPL), generados con herramientas/generar-mapeos.py. Clave: "tipo:canal:número".\n'
        '   Sufijos: |c64 = jog centrado en 64, |inv = fader invertido, |clr = borrar hot cue.\n   Se puede editar a mano: añade un objeto con id, name, match (expresión regular del nombre del puerto MIDI), tips y map. */\n')
 open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'controladores.js'), 'w').write(hdr + 'window.CONTROLADORES=' + json.dumps(P, ensure_ascii=False, indent=1) + ';\n')
