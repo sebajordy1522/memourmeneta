@@ -1,0 +1,13 @@
+{
+  "name": "Pack de ejemplo: Club",
+  "author": "FusiónDJ",
+  "effects": [
+    { "name": "Dub Echo", "type": "delay", "params": { "beats": 0.75, "feedback": 0.65, "tone": 2200 } },
+    { "name": "Ping 1/4", "type": "delay", "params": { "beats": 0.25, "feedback": 0.35 } },
+    { "name": "Catedral", "type": "reverb", "params": { "seconds": 6, "decay": 2 } },
+    { "name": "Jet Flanger", "type": "flanger", "params": { "rate": 0.12, "depth": 0.004, "feedback": 0.8 } },
+    { "name": "Barrido HPF", "type": "autofilter", "params": { "filter": "highpass", "freq": 900, "beats": 8, "q": 8 } },
+    { "name": "Gate 1/8", "type": "gate", "params": { "beats": 0.125 } },
+    { "name": "Lo-Fi", "type": "crush", "params": { "steps": 6 } }
+  ]
+}
