@@ -47,6 +47,7 @@ El instalador de Windows se crea en Windows y el de macOS en un Mac (`npm run di
 - Importa de **rekordbox** (XML con colección y playlists), **Serato** (crates `.crate` y etiquetas BPM/tonalidad de los MP3, FLAC y M4A) y **VirtualDJ** (`database.xml` y listas `.m3u`).
 - Panel **¿Qué pongo ahora?**: BPM, armonía y energía, con modos para mantener, subir o bajar energía.
 - Exporta el historial de la sesión (setlist).
+- **Listas inteligentes** (como las Smart Crates de Serato o las Intelligent Playlists de rekordbox): se rellenan solas. Ya vienen «⚡ Encaja con lo que suena» (BPM a ±6 % y tono compatible con el deck que más suena, ordenada por lo que mejor encaja y al día mientras mezclas), «🕘 Tocadas en esta sesión», «🆕 Sin tocar todavía» y «📍 Con hot cues o loops importados». Con «＋ Inteligente» creas las tuyas con reglas de BPM, tonos Camelot, energía, texto, dentro de una lista importada, solo sin tocar o solo con cues; se guardan para la próxima vez.
 
 **Controladores**
 - **MIDI universal:** todos los controladores a la vez, **MIDI Learn** en cualquier control, botones momentáneos, mapeos exportables.
@@ -94,6 +95,8 @@ Para tener MIDI de serie en Mac, usa **Chrome** o **Edge**. Otra opción a futur
 **Ajustes que ya hice para Safari:** faders verticales compatibles, sesión de audio en modo reproducción (para que suene con el iPhone en silencio, Safari 16.4+), grabación en formato `.m4a`, pantalla completa con prefijo `webkit` y avisos claros cuando algo no está disponible.
 
 ## Pruebas
+`pruebas/prueba-listas.js` comprueba las listas inteligentes (16 puntos): las ya hechas, «Encaja» al cambiar lo que suena, crear, editar, reglas de BPM/tono/texto/sin tocar, guardarlas y borrarlas.
+
 `pruebas/prueba-general.js` comprueba 33 puntos: análisis, listas, protección, sync, loops, los 20 efectos, efectos de deck, key lock, auriculares, MIDI (con LED), vídeo y proyector, grabación, modo sencillo y Safari simulado.
 `pruebas/prueba-keylock.js` mide los dos motores de key lock (pureza, golpes, latencia, tono) y prueba Auto/Normal/HQ, el cambio sin cortes ni descuadre y SYNC (13 puntos).
 `pruebas/prueba-cues.js` comprueba la importación de hot cues, loops guardados, memory cue y beatgrid de los tres programas, también de FLAC y M4A con datos de Serato (22 puntos).

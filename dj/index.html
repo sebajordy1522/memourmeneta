@@ -77,6 +77,8 @@ body.simple .adv{display:none!important}
 #welcome{position:fixed;inset:0;background:#000b;z-index:40;display:grid;place-items:center}
 #welcome[hidden],[hidden]{display:none!important}
 #welcome .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px 28px;max-width:640px}
+#smartDlg{position:fixed;inset:0;background:#000b;z-index:41;display:grid;place-items:center}#smartDlg .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:20px 24px;max-width:520px;display:grid;gap:8px}
+#smartDlg label{display:flex;gap:8px;align-items:center;justify-content:space-between}#smartDlg input[type=number]{width:70px}#smartDlg input[type=text]{flex:1;max-width:260px}
 #welcome h2{font-size:22px;margin-bottom:10px}#welcome ol{margin:10px 0 16px 20px;line-height:1.7;font-size:14px}
 #welcome .bt{display:flex;gap:8px;justify-content:flex-end;align-items:center}
 .primary{background:var(--a);color:#001822;border-color:var(--a);font-weight:800}
@@ -177,7 +179,7 @@ kbd{background:#232b3c;border-radius:3px;padding:0 4px;font-size:11px}
       <button id="addFilesBtn" class="primary">+ Añadir música</button><input type="file" id="addFiles" accept="audio/*,video/*,.mp3,.wav,.flac,.m4a,.aac,.ogg,.aif,.aiff,.mp4,.m4v,.mov,.webm" multiple hidden>
       <button id="addDirBtn">+ Carpeta</button><input type="file" id="addDir" webkitdirectory hidden>
       <button id="importBtn" title="rekordbox: Archivo > Exportar colección en formato xml · Serato: carpeta _Serato_/Subcrates/*.crate · VirtualDJ: database.xml y listas .m3u">Importar de rekordbox / Serato / VirtualDJ</button><input type="file" id="importXml" accept=".xml,.crate,.m3u,.m3u8" multiple hidden>
-      <select id="plSel" title="Listas importadas"><option value="">Todas las canciones</option></select>
+      <select id="plSel" title="Listas importadas y listas inteligentes"><option value="">Todas las canciones</option></select><button id="smartBtn" class="adv" title="Lista inteligente: se rellena sola con los temas que cumplen tus reglas (BPM, tono, energía, texto…). Con una lista inteligente elegida, la editas">＋ Inteligente</button>
       <button id="histBtn" class="adv" title="Descarga la lista de temas que has tocado (para tu setlist)">Exportar historial</button>
       <span class="grow"></span>
       <input type="text" id="search" placeholder="Buscar…">
@@ -279,7 +281,7 @@ kbd{background:#232b3c;border-radius:3px;padding:0 4px;font-size:11px}
     <p><b>Stems:</b> pulsa <b>Separar</b> en un deck: la IA (HTDemucs) separa voz, batería, bajo y melodía en segundo plano mientras sigues mezclando. Luego activa/silencia cada parte o usa ACAPELLA / INSTRUMENTAL. Los stems se guardan para la próxima vez.</p>
     <p><b>Protección en vivo:</b> si un deck está sonando, cargar otro tema en él pide pulsar «Cargar» dos veces. Las cues se guardan solas por canción.</p>
     <p><b>Vídeo:</b> añade MP4/WebM a la biblioteca. «📺 Proyectar» abre una ventana: arrástrala al proyector y haz doble clic para pantalla completa. No minimices esta ventana mientras proyectas.</p>
-    <p><b>Listas:</b> importa crates de Serato (.crate), listas de VirtualDJ (.m3u) y playlists de rekordbox (en el XML). Se emparejan por nombre de archivo.</p>
+    <p><b>Listas:</b> importa crates de Serato (.crate), listas de VirtualDJ (.m3u) y playlists de rekordbox (en el XML). Se emparejan por nombre de archivo. <b>Listas inteligentes:</b> en el mismo selector («⚡ Encaja con lo que suena», tocadas, sin tocar, con cues) o crea las tuyas con «＋ Inteligente» (BPM, tono, energía, texto).</p>
     <p><b>Key lock:</b> 🔒 mantiene el tono aunque cambies el tempo. <b>− / +</b> transporta por semitonos y <b>KEY SYNC</b> busca el ajuste mínimo para que case armónicamente con el otro deck (activa el key lock).</p>
     <p><b>Pre-escucha:</b> pulsa <b>🎧 CUE</b> en un canal para oírlo en los auriculares aunque su fader esté bajado. «Cue ↔ Master» mezcla lo que oyes. Elige el modo en «Salidas de audio».</p>
     <p><b>Teclado:</b> <kbd>Q</kbd>/<kbd>P</kbd> play A/B · <kbd>W</kbd>/<kbd>O</kbd> cue · <kbd>1-4</kbd> hot cues A · <kbd>7-0</kbd> hot cues B · <kbd>←</kbd>/<kbd>→</kbd> crossfader · <kbd>Z</kbd>/<kbd>M</kbd> sync A/B · <kbd>A</kbd>/<kbd>L</kbd> pre-escucha A/B.</p>
@@ -292,6 +294,18 @@ kbd{background:#232b3c;border-radius:3px;padding:0 4px;font-size:11px}
 </section>
 
 <div id="drop">Suelta aquí música, vídeos, listas (.crate, .m3u, .xml) o packs de efectos</div>
+<div id="smartDlg" hidden><div class="box">
+  <h3>Lista inteligente</h3><div class="muted">Se rellena sola con los temas de la biblioteca que cumplen todas las reglas (deja en blanco lo que no importe).</div>
+  <label>Nombre <input type="text" id="smName" placeholder="Ej.: Warm-up house"></label>
+  <label>BPM <span><input type="number" id="smBpm0" min="40" max="250" placeholder="mín."> – <input type="number" id="smBpm1" min="40" max="250" placeholder="máx."></span></label>
+  <label>Tonos (Camelot) <input type="text" id="smKeys" placeholder="Ej.: 8A 9A 8B · vacío = todos"></label>
+  <label>Energía <span><input type="number" id="smE0" min="1" max="10" placeholder="mín."> – <input type="number" id="smE1" min="1" max="10" placeholder="máx."></span></label>
+  <label>Título o artista contiene <input type="text" id="smText" placeholder="Ej.: remix"></label>
+  <label>Dentro de la lista <select id="smList"></select></label>
+  <label>Solo los que no han sonado <input type="checkbox" id="smUnplayed"></label>
+  <label>Solo con hot cues o loops importados <input type="checkbox" id="smCues"></label>
+  <div class="bt" style="display:flex;gap:8px"><button id="smDel" hidden>Borrar</button><span class="grow"></span><button id="smCancel">Cancelar</button><button id="smSave" class="primary">Guardar</button></div>
+</div></div>
 <div id="welcome" hidden><div class="box">
   <h2>👋 Bienvenido a <span style="color:var(--a)">Fusión</span><span style="color:var(--b)">DJ</span></h2>
   <ol>
@@ -1245,7 +1259,9 @@ async function runQueue(){
   $('#analysisStatus').textContent='Análisis completo';analyzing=false;
 }
 function filtered(){
-  const q=$('#search').value.trim().toLowerCase(),pl=playlists[$('#plSel').value];let l=library.filter(t=>(!pl||pl.has(t.file.name.toLowerCase()))&&(!q||(t.title+' '+t.artist).toLowerCase().includes(q)||String(t.bpm||'').startsWith(q)||(t.key||'').toLowerCase()===q));
+  const sv=$('#plSel').value,sm=sv.startsWith('smart:')?smartFn(sv.slice(6)):null,pl=sm?null:playlists[sv],q=$('#search').value.trim().toLowerCase();let l=library.filter(t=>(!pl||pl.has(t.file.name.toLowerCase()))&&(!sm||sm(t))&&(!q||(t.title+' '+t.artist).toLowerCase().includes(q)||String(t.bpm||'').startsWith(q)||(t.key||'').toLowerCase()===q));
+  if(sv==='smart:played'&&!sortKey)l.sort((a,b)=>played.indexOf(a.id)-played.indexOf(b.id));
+  if(sv==='smart:enc'&&!sortKey)l.sort((a,b)=>encScore(b)-encScore(a));
   if(sortKey)l=[...l].sort((a,b)=>{const x=a[sortKey],y=b[sortKey];if(x==null)return 1;if(y==null)return-1;return(sortKey==='key'?parseInt(x)-parseInt(y)||x.localeCompare(y):x>y?1:x<y?-1:0)*sortDir});
   return l;
 }
@@ -1276,8 +1292,40 @@ $('#importBtn').onclick=()=>$('#importXml').click();$('#importXml').onchange=e=>
 const playlists={};
 const baseName=p=>{try{p=decodeURIComponent(p)}catch(e){}return p.split(/[\\/]/).pop().toLowerCase()};
 function addPlaylist(name,names){names=names.filter(Boolean);if(!names.length)return 0;let n=name,i=2;while(playlists[n])n=name+' ('+(i++)+')';playlists[n]=new Set(names.map(x=>x.toLowerCase()));refreshPl();return names.length}
-function refreshPl(){const s=$('#plSel'),cur=s.value;s.innerHTML='<option value="">Todas las canciones</option>'+Object.keys(playlists).map(k=>`<option>${esc(k)}</option>`).join('');s.value=playlists[cur]?cur:''}
-$('#plSel').onchange=()=>{selIdx=0;renderLib()};
+function refreshPl(){const s=$('#plSel'),cur=s.value;
+  s.innerHTML='<option value="">Todas las canciones</option>'+(Object.keys(playlists).length?'<optgroup label="Listas importadas">'+Object.keys(playlists).map(k=>`<option>${esc(k)}</option>`).join('')+'</optgroup>':'')
+    +'<optgroup label="Listas inteligentes">'+SMART_FIXED.map(([id,n])=>`<option value="smart:${id}">${n}</option>`).join('')+smartLists.map(r=>`<option value="smart:${r.id}">🧠 ${esc(r.name)}</option>`).join('')+'</optgroup>';
+  s.value=[...s.options].some(o=>o.value===cur)?cur:'';$('#smartBtn').textContent=/^smart:u/.test(s.value)?'✎ Editar lista':'＋ Inteligente'}
+/* --- listas inteligentes: se recalculan solas con la biblioteca y con lo que suena --- */
+const SMART_FIXED=[['enc','⚡ Encaja con lo que suena'],['played','🕘 Tocadas en esta sesión'],['fresh','🆕 Sin tocar todavía'],['cues','📍 Con hot cues o loops importados']];
+let smartLists=[];try{smartLists=JSON.parse(localStorage.getItem('fusiondj.smart')||'[]')}catch(e){}
+const saveSmart=()=>{try{localStorage.setItem('fusiondj.smart',JSON.stringify(smartLists))}catch(e){}};
+// «encaja»: BPM a ±6 % (o mitad/doble) y tono compatible con el deck de referencia (el que más suena)
+function encScore(t){const d=refDeck();if(!d||!d.track||!t.bpm||decks.some(x=>x.track&&x.track.id===t.id))return 0;
+  const rb=d.bpm?d.effBpm():d.track.bpm;let best=1;if(rb)for(const m of[1,.5,2])best=Math.min(best,Math.abs(t.bpm*m-rb)/rb);if(rb&&best>.06)return 0;
+  const k=keyRel(shiftCamelot(d.track.key,d.semis()),t.key).s;return k<.6?0:k*(1-best*5)*(played.includes(t.id)?.5:1)}
+const hasMarks=t=>!!(t.cuesImp||t.loopsImp);
+function smartFn(id){
+  if(id==='enc')return t=>encScore(t)>0;
+  if(id==='played')return t=>played.includes(t.id);
+  if(id==='fresh')return t=>!played.includes(t.id);
+  if(id==='cues')return hasMarks;
+  const r=smartLists.find(x=>x.id===id);if(!r)return()=>true;
+  const keys=(r.keys||'').toUpperCase().split(/[\s,;]+/).filter(Boolean),txt=(r.text||'').toLowerCase(),pl=r.list&&playlists[r.list];
+  return t=>(r.bpm0==null||(t.bpm!=null&&t.bpm>=r.bpm0))&&(r.bpm1==null||(t.bpm!=null&&t.bpm<=r.bpm1))
+    &&(!keys.length||(t.key&&keys.includes(t.key.toUpperCase())))&&(r.e0==null||(t.energy!=null&&t.energy>=r.e0))&&(r.e1==null||(t.energy!=null&&t.energy<=r.e1))
+    &&(!txt||(t.title+' '+t.artist).toLowerCase().includes(txt))&&(!r.unplayed||!played.includes(t.id))&&(!r.cues||hasMarks(t))&&(!pl||pl.has(t.file.name.toLowerCase()))}
+function openSmart(){const sv=$('#plSel').value,r=/^smart:u/.test(sv)?smartLists.find(x=>'smart:'+x.id===sv):null,v=(id,x)=>$('#'+id).value=x??'';
+  v('smName',r&&r.name);v('smBpm0',r&&r.bpm0);v('smBpm1',r&&r.bpm1);v('smKeys',r&&r.keys);v('smE0',r&&r.e0);v('smE1',r&&r.e1);v('smText',r&&r.text);
+  $('#smList').innerHTML='<option value="">Toda la biblioteca</option>'+Object.keys(playlists).map(k=>`<option>${esc(k)}</option>`).join('');$('#smList').value=r&&r.list&&playlists[r.list]?r.list:'';
+  $('#smUnplayed').checked=!!(r&&r.unplayed);$('#smCues').checked=!!(r&&r.cues);$('#smDel').hidden=!r;$('#smartDlg').dataset.id=r?r.id:'';$('#smartDlg').hidden=false;$('#smName').focus()}
+$('#smartBtn').onclick=openSmart;$('#smCancel').onclick=()=>$('#smartDlg').hidden=true;
+$('#smSave').onclick=()=>{const num=id=>{const x=$('#'+id).value.trim();return x===''||!isFinite(+x)?null:+x},id=$('#smartDlg').dataset.id||'u'+Date.now().toString(36);
+  const r={id,name:$('#smName').value.trim()||'Lista inteligente',bpm0:num('smBpm0'),bpm1:num('smBpm1'),keys:$('#smKeys').value.trim(),e0:num('smE0'),e1:num('smE1'),text:$('#smText').value.trim(),list:$('#smList').value,unplayed:$('#smUnplayed').checked,cues:$('#smCues').checked};
+  const i=smartLists.findIndex(x=>x.id===id);if(i>=0)smartLists[i]=r;else smartLists.push(r);saveSmart();$('#smartDlg').hidden=true;refreshPl();$('#plSel').value='smart:'+id;refreshPl();selIdx=0;renderLib();
+  toast(`Lista inteligente «${r.name}»: ${filtered().length} temas`)};
+$('#smDel').onclick=()=>{const id=$('#smartDlg').dataset.id;smartLists=smartLists.filter(x=>x.id!==id);saveSmart();$('#smartDlg').hidden=true;$('#plSel').value='';refreshPl();renderLib()};
+$('#plSel').onchange=()=>{selIdx=0;refreshPl();renderLib()};refreshPl();
 function parseCrate(ab){
   const dv=new DataView(ab),out=[];
   const walk=(st,end)=>{let p=st;while(p+8<=end){const tag=String.fromCharCode(dv.getUint8(p),dv.getUint8(p+1),dv.getUint8(p+2),dv.getUint8(p+3)),len=dv.getUint32(p+4),s=p+8,e=Math.min(end,s+len);
@@ -1351,7 +1399,7 @@ function renderSuggestions(){
     <div class="r" style="margin-top:6px"><button data-load="A" data-id="${x.t.id}">Cargar en A</button><button data-load="B" data-id="${x.t.id}">Cargar en B</button></div></div>`).join(''):'<div class="muted">Añade más temas a la biblioteca.</div>';
 }
 $('#sugList').addEventListener('click',e=>{const b=e.target.closest('button[data-load]');if(b)decks[b.dataset.load==='A'?0:1].load(library.find(x=>x.id==b.dataset.id))});
-setInterval(()=>{if(decks.some(d=>d.playing))renderSuggestions()},4000);
+setInterval(()=>{if(decks.some(d=>d.playing)){renderSuggestions();if($('#plSel').value==='smart:enc')renderLib()}},4000);
 
 /* ================= FX PACKS UI ================= */
 $('#fxFileBtn').onclick=()=>$('#fxFile').click();$('#fxFile').onchange=e=>{[...e.target.files].forEach(loadFxFile);e.target.value=''};
