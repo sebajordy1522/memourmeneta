@@ -927,8 +927,11 @@ class Deck{
     if(!this.bendDir){this.bendDir=dir;this.bendStart=t;this.src.playbackRate.setValueAtTime(this.rate*(1+.06*dir),t)}
     clearTimeout(this.nt);this.nt=setTimeout(()=>this.endBend(),120);
   }
+  endLatFix(){const lf=this.latFix;if(!lf)return;this.latFix=null;clearTimeout(lf.tm);const t=ctx.currentTime,el=clamp(t-lf.t0,0,lf.D);
+    if(this.src){this.src.playbackRate.cancelScheduledValues(t);this.src.playbackRate.setValueAtTime(this.rate,t)}if(this.playing)this.offset+=this.rate*lf.b*el;
+    if(this.ps){this.ps.parameters.get('ratio').cancelScheduledValues(t);this.updateRatio()}}
   endBend(){
-    if(!this.bendDir)return;clearTimeout(this.nt);const t=ctx.currentTime;
+    this.endLatFix();if(!this.bendDir)return;clearTimeout(this.nt);const t=ctx.currentTime;
     if(this.src)this.src.playbackRate.setValueAtTime(this.rate,t);
     if(this.playing)this.offset+=this.rate*.06*this.bendDir*(t-this.bendStart);this.bendDir=0;
   }
@@ -952,7 +955,12 @@ class Deck{
       if(!pitchReady){if(this.ps)return true;this.keylock=false;this.keyShift=0;this.ui.kl.classList.remove('on');this.ui.ks.textContent='0';toast(pitchError||'El motor de key lock aún se está cargando, prueba en un segundo');return false}
       const node=new AudioWorkletNode(ctx,type==='hq'?'fusion-pitch-hq':'fusion-pitch',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[2],processorOptions:{win:PS_WIN,search:PS_SEARCH}}),g=ctx.createGain();node.connect(g);
       if(this.psOn){// cambio de motor sonando: el nuevo empieza a dar sonido tras su latencia; entonces fundido de 40 ms
-        const t=ctx.currentTime,old=this.ps,og=this.psG,t0=t+(type==='hq'?PS_HQ_LAT:psLatency(this.ratio||1))/ctx.sampleRate;node.parameters.get('ratio').value=this.ratio||1;
+        const t=ctx.currentTime,old=this.ps,og=this.psG,latOld=this.latency(),t0=t+(type==='hq'?PS_HQ_LAT:psLatency(this.ratio||1))/ctx.sampleRate;
+        // los motores tienen distinto retraso: se recupera con un empujón suave de ±4% (con el tono corregido) para no descuadrar la mezcla
+        const latNew=(type==='hq'?PS_HQ_LAT:psLatency(this.ratio||1))/ctx.sampleRate,dL=latNew-latOld;
+        if(this.playing&&this.src&&Math.abs(dL)>.002){this.endLatFix();const bb=dL>0?.04:-.04,D=Math.abs(dL)/.04,base=this.ratio||1,pr=this.src.playbackRate;
+          pr.setValueAtTime(this.rate*(1+bb),t0);pr.setValueAtTime(this.rate,t0+D);const nr=node.parameters.get('ratio');nr.setValueAtTime(clamp(base/(1+bb),.5,2),t0);nr.setValueAtTime(base,t0+D);
+          this.latFix={b:bb,t0,D,tm:setTimeout(()=>this.endLatFix(),(t0+D-t)*1000+20)}}node.parameters.get('ratio').value=this.ratio||1;
         g.gain.setValueAtTime(0,t);g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(1,t0+.04);
         og.gain.setValueAtTime(1,t0);og.gain.linearRampToValueAtTime(0,t0+.04);this.head.connect(node);g.connect(this.trim);
         setTimeout(()=>{try{this.head.disconnect(old)}catch(e){}try{old.disconnect();og.disconnect()}catch(e){}},(t0-t)*1000+200)}

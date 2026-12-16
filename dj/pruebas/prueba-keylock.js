@@ -62,6 +62,13 @@ const results=[];const ok=(name,cond,info='')=>{results.push([cond?'PASA':'FALLA
  ok('Selector: «Normal» y «HQ» fuerzan el motor',a.t3==='normal'&&a.t4==='hq',`${a.t3} · ${a.t4}`);
  ok('SYNC con key lock HQ deja los golpes alineados',a.dlt<.012&&a.bType==='hq',`desfase ${(a.dlt*1000).toFixed(1)} ms`);
  ok('Quitar el key lock sigue sonando',a.off&&a.still);
+ // 3) cambiar de motor sonando y sincronizado no descuadra la mezcla
+ const sw=await ev(async()=>{const sl=ms=>new Promise(r=>setTimeout(r,ms));const A=decks[0],B=decks[1],k=A.el.querySelector('.klm');
+   k.value='normal';k.onchange({target:k});B.setKeylock(false);A.play();B.play();A.setKeylock(true);await sl(300);B.sync();await sl(400);
+   const ph=()=>{let d=(A.audPos()-A.grid)/(60/A.bpm)-(B.audPos()-B.grid)/(60/B.bpm);d-=Math.round(d);return d*60/(A.bpm*A.rate)};
+   const d0=ph();k.value='hq';k.onchange({target:k});await sl(300);const during=!!A.latFix;await sl(2300);const d1=ph();
+   const rateOk=Math.abs(A.src.playbackRate.value-A.rate)<1e-6;A.pause();B.pause();return{d0,d1,during,rateOk,fix:A.latFix}});
+ ok('Cambiar Normal → HQ sonando no descuadra la mezcla (recupera los 65 ms)',sw.during&&!sw.fix&&sw.rateOk&&Math.abs(sw.d1-sw.d0)<.005,`desfase antes ${(sw.d0*1000).toFixed(1)} ms · después ${(sw.d1*1000).toFixed(1)} ms`);
  ok('Sin errores en la consola',errs.length===0,errs.join(' | '));
  await b.close();
  let pass=0;for(const[st,name,info]of results){if(st==='PASA')pass++;console.log(`${st==='PASA'?'✅':'❌'} ${name.padEnd(74)} ${info}`)}

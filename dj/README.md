@@ -14,7 +14,7 @@ El análisis comparativo está en [ANALISIS.md](ANALISIS.md).
 ## Funciones
 **Mezcla**
 - 2 decks: play, cue, sync con alineación de beat, 4 hot cues (se guardan por canción), loops de 1/2/4/8 beats, tempo ±8/16/50 %, jog y forma de onda con beatgrid.
-- **Key lock** con dos motores, key shift de ±6 semitonos y **KEY SYNC**. **Normal** (granos alineados) conserva la pegada de la batería; **HQ** (vocoder de fase con bloqueo de fase) deja voces y melodías mucho más limpias en cambios grandes: en las pruebas, un acorde desplazado sale con 38–45 dB de pureza frente a unos 6 dB del motor Normal. **Auto** usa HQ cuando el rango de tempo es ±16 % o ±50 %. HQ añade ~93 ms de retraso, que SYNC compensa.
+- **Key lock** con dos motores, key shift de ±6 semitonos y **KEY SYNC**. **Normal** (granos alineados) conserva la pegada de la batería; **HQ** (vocoder de fase con bloqueo de fase) deja voces y melodías mucho más limpias en cambios grandes: en las pruebas, un acorde desplazado sale con 38–45 dB de pureza frente a unos 6 dB del motor Normal. **Auto** usa HQ cuando el rango de tempo es ±16 % o ±50 %. HQ añade ~93 ms de retraso, que SYNC compensa; si el motor cambia con el tema sonando, se recupera solo con un empujón suave e inaudible para no descuadrar la mezcla.
 - Mezclador: ganancia, EQ de 3 bandas, filtro LPF/HPF, faders con vúmetro, crossfader con 3 curvas y limitador en el master.
 - **Pre-escucha con auriculares (🎧 CUE):** controlador de 4 salidas, otro dispositivo o split mono.
 
@@ -73,7 +73,7 @@ Para tener MIDI de serie en Mac, usa **Chrome** o **Edge**. Otra opción a futur
 
 ## Pruebas
 `pruebas/prueba-general.js` comprueba 33 puntos: análisis, listas, protección, sync, loops, los 20 efectos, efectos de deck, key lock, auriculares, MIDI (con LED), vídeo y proyector, grabación, modo sencillo y Safari simulado.
-`pruebas/prueba-keylock.js` mide los dos motores de key lock (pureza, golpes, latencia, tono) y prueba Auto/Normal/HQ, el cambio sin cortes y SYNC (12 puntos).
+`pruebas/prueba-keylock.js` mide los dos motores de key lock (pureza, golpes, latencia, tono) y prueba Auto/Normal/HQ, el cambio sin cortes ni descuadre y SYNC (13 puntos).
 `pruebas/prueba-cues.js` comprueba la importación de hot cues, memory cue y beatgrid de los tres programas (13 puntos).
 `pruebas/prueba-controladores.js` comprueba los 14 mapeos listos y el scratch (29 puntos): reconocimiento por nombre, play, LED, jog, volumen, EQ, tempo, hot cues, navegador, crossfader, pads de efectos y prioridad de MIDI Learn.
 ```
