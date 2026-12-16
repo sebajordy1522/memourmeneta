@@ -79,6 +79,11 @@ Las funciones y precios cambian entre versiones; esto refleja el panorama genera
 | Pre-escucha con auriculares | ✅ | ✅ | ✅ | ✅ 4 salidas, otro dispositivo o split mono |
 | Grabar la mezcla | ✅ | ✅ | ✅ | ✅ |
 | Sampler | ✅ | ✅ | ✅ | ✅ 4 pads |
+| Efectos de deck (brake, backspin, roll, echo out, censor) | ✅ | ✅ | ✅ | ✅ |
+| Vídeo y proyección | 💲 Serato Video (expansión) | ✅ Función de vídeo (según plan) | ✅ | ✅ Vídeo, visuales y ventana de proyector |
+| Protección de deck en vivo | ✅ | ✅ | ✅ | ✅ |
+| Luces LED del controlador | ✅ (hardware oficial) | ✅ (hardware oficial) | ✅ | ✅ (vía MIDI Learn) |
+| Importar listas de otros programas | ⚠️ | ⚠️ | ⚠️ | ✅ Crates, XML y m3u |
 | Stems | ✅ | ✅ | ✅ | ❌ (hoja de ruta) |
 | Key lock / Master tempo | ✅ | ✅ | ✅ | ✅ + key shift y KEY SYNC |
 | Precio | Gratis/pago | Gratis/suscripción | Gratis/pago | Gratis, en el navegador |

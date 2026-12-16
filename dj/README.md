@@ -12,15 +12,58 @@ El análisis comparativo está en [ANALISIS.md](ANALISIS.md).
 5. Carga temas en los decks A y B y mezcla. El panel **¿Qué pongo ahora?** te propone los siguientes temas.
 
 ## Funciones
-- 2 decks: play, cue, sync con alineación de beat, 4 hot cues, loops de 1/2/4/8 beats, tempo ±8/16/50 %, jog, forma de onda con beatgrid.
-- **Pre-escucha con auriculares (🎧 CUE):** oye un deck antes de que suene en la pista, con mezcla Cue↔Master, volumen y vúmetro propios. Tres modos: controlador de 4 salidas (auriculares por las salidas 3-4), otro dispositivo de audio, o split mono con cable divisor (izq. = cue, der. = master). La configuración se guarda.
-- Mezclador: ganancia, EQ de 3 bandas, filtro LPF/HPF, faders con vúmetro, crossfader con 3 curvas, limitador en el master.
-- **MIDI universal:** conecta todos los controladores a la vez, **MIDI Learn** en cualquier control, mapeo exportable e importable (JSON) para compartir.
-- **Packs de efectos:** 9 efectos incluidos, más packs `.json` o reverbs `.wav` (respuestas de impulso) descargados de la web, desde archivo o URL.
-- **Sugerencias:** puntúa BPM (con mitad/doble), compatibilidad armónica Camelot y energía, con modos para mantener, subir o bajar energía. Baja la nota de los temas ya tocados.
-- Sampler de 4 pads (bocina, sirena, láser, explosión, o tus propios sonidos con Mayús+clic).
-- Grabación de la mezcla a archivo.
-- **Key lock (🔒):** cambia el tempo sin cambiar el tono. **Key shift** de ±6 semitonos y **KEY SYNC**, que busca el ajuste mínimo para que un tema case armónicamente con el otro deck. La tonalidad mostrada y las sugerencias tienen en cuenta el tempo, el key lock y el key shift.
+**Mezcla**
+- 2 decks: play, cue, sync con alineación de beat, 4 hot cues (se guardan por canción), loops de 1/2/4/8 beats, tempo ±8/16/50 %, jog y forma de onda con beatgrid.
+- **Key lock**, key shift de ±6 semitonos y **KEY SYNC**.
+- Mezclador: ganancia, EQ de 3 bandas, filtro LPF/HPF, faders con vúmetro, crossfader con 3 curvas y limitador en el master.
+- **Pre-escucha con auriculares (🎧 CUE):** controlador de 4 salidas, otro dispositivo o split mono.
+
+**Efectos (los más usados por los DJ)**
+- Efectos de deck: **BRAKE**, **BACKSPIN**, **ECHO OUT**, **ROLL** ½ · ¼ · ⅛ y **CENSOR**. ROLL y CENSOR funcionan mientras mantienes pulsado y, al soltar, el tema sigue donde iba (modo *slip*).
+- 13 efectos incluidos: eco, ping-pong, reverb, flanger, phaser, filtro automático, *noise* (subida), chorus, vinilo lo-fi, bitcrusher, distorsión y gate. Se pueden añadir packs `.json` o reverbs `.wav` desde un archivo o una URL.
+
+**Vídeo**
+- Añade vídeos (MP4/WebM/MOV) como si fueran canciones: el vídeo sigue al deck (tempo, cues, loops, efectos).
+- Mezclador de vídeo: sigue al crossfader, va automático o fija un deck. Si un deck no tiene vídeo, muestra visuales que reaccionan al audio (barras o círculo). Título en pantalla opcional.
+- **📺 Proyectar** abre una ventana para el proyector o una segunda pantalla (doble clic = pantalla completa).
+
+**Biblioteca y sugerencias**
+- Analiza BPM, tonalidad (Camelot) y energía en segundo plano (*Web Worker*), sin subir nada a internet.
+- Importa de **rekordbox** (XML con colección y playlists), **Serato** (crates `.crate` y etiquetas BPM/tonalidad de los MP3) y **VirtualDJ** (`database.xml` y listas `.m3u`).
+- Panel **¿Qué pongo ahora?**: BPM, armonía y energía, con modos para mantener, subir o bajar energía.
+- Exporta el historial de la sesión (setlist).
+
+**Controladores**
+- **MIDI universal:** todos los controladores a la vez, **MIDI Learn** en cualquier control, botones momentáneos, mapeos exportables.
+- **Luces LED:** los botones asignados se encienden en el controlador (play, cues, loops, CUE de auriculares, FX…) si el controlador acepta MIDI de vuelta por la misma nota.
+
+**Seguridad en vivo**
+- 🛡️ **Protección de deck en vivo:** cargar un tema en un deck que está sonando pide pulsar «Cargar» dos veces en 3 s.
+- Cargar o analizar un tema no detiene el otro deck: el tema sigue sonando mientras el nuevo se decodifica.
+- Aviso al cerrar la pestaña si hay algo sonando.
+- Marca **EN VIVO** en el deck que se oye en la pista.
+
+**Fácil de usar**
+- Guía de bienvenida (❓ Guía), **modo sencillo** que oculta lo avanzado, ayudas al pasar el ratón y panel de **compatibilidad** del navegador.
+- Sampler de 4 pads, grabación de la mezcla, atajos de teclado.
+
+## Safari
+| Función | Safari (Mac) | Safari (iPhone/iPad) |
+|---|---|---|
+| Mezclar, efectos, key lock, vídeo, proyección, grabar | ✅ | ✅ (pantalla pequeña) |
+| Controladores MIDI | ❌ Safari no trae MIDI web. **Solución:** extensión «Web MIDI for Safari» (Safari 18.4 o posterior); FusiónDJ la usa sin cambios | ❌ |
+| Elegir salida de audio (otro dispositivo) | ❌ Usa un controlador de 4 salidas (modo «salidas 3-4») o «split mono» | ❌ |
+
+Para tener MIDI de serie en Mac, usa **Chrome** o **Edge**. Otra opción a futuro: empaquetar FusiónDJ como **app de escritorio** (Tauri o Electron), que trae MIDI propio y también permitiría plugins VST.
+
+**Ajustes que ya hice para Safari:** faders verticales compatibles, sesión de audio en modo reproducción (para que suene con el iPhone en silencio, Safari 16.4+), grabación en formato `.m4a`, pantalla completa con prefijo `webkit` y avisos claros cuando algo no está disponible.
+
+## Pruebas
+`pruebas/prueba-general.js` comprueba 33 puntos: análisis, listas, protección, sync, loops, los 20 efectos, efectos de deck, key lock, auriculares, MIDI (con LED), vídeo y proyector, grabación, modo sencillo y Safari simulado.
+```
+cd dj && python3 -m http.server 8765 &
+python3 pruebas/generar-archivos.py && node pruebas/prueba-general.js
+```
 
 ## Formato de pack de efectos
 ```json
