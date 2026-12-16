@@ -1,0 +1,100 @@
+"""Genera dj/controladores.js a partir de los mapeos XML de Mixxx (solo números MIDI).
+Uso: git clone --depth 1 https://github.com/mixxxdj/mixxx ~/mixxx && MIXXX=~/mixxx python3 generar-mapeos.py"""
+import json, re, sys, os
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import conv
+
+EXTRA_RULES = [
+    (r'scratchToggle\.input$|vinylButton(\.input)?$|vinylModeToggle$|toggleJogMode$', 'vinyl'),
+    (r'headphoneCueButton$', 'pfl'), (r'\.loadButton$|loadButton$', 'load'), (r'keyLockButton$', 'keylock'),
+    (r'pitchFader\.inputMSB$|PitchFaderHighValue$|pitchFaderMSB$', 'tempo'), (r'volume\.inputMSB$', 'vol'),
+]
+conv.RULES[:0] = EXTRA_RULES
+
+def n(ch, num): return f'note:{ch}:{num}'
+def c(ch, num): return f'cc:{ch}:{num}'
+
+P = []
+# pasos del jog por vuelta (de los scripts de Mixxx: scratchEnable)
+REV = {'ddj-400': 720, 'ddj-flx4': 720, 'ddj-sb3': 720, 'mixtrack-pro-3': 1200, 'mixtrack-platinum-fx': 1024, 'party-mix': 340,
+       'inpulse-200': 248, 'inpulse-300': 248, 'inpulse-500': 720, 'mc7000': 894,
+       'ddj-sb2': 720, 'mixtrack-pro-fx': 1024, 'starlight': 248, 'mc4000': 605}
+def perfil(id, name, match, fname, tips, deckbase=0, jog=None, tempo=None, drop=(), extra=None, pads8fx=None):
+    m, _ = conv.convert(fname, deckbase)
+    m = {k: v for k, v in m.items() if not any(re.fullmatch(d, v) for d in drop)}
+    # ROLL/LOOP de Mixxx que no existen aquí ya se descartan en conv
+    if extra: m.update(extra)
+    # el sampler de FusiónDJ tiene 4 pads: S.5+ fuera
+    m = {k: v for k, v in m.items() if not re.fullmatch(r'S\.[5-9]', v)}
+    for k, v in list(m.items()):
+        if v.endswith('.jog') and jog: m[k] = v + '|' + jog
+        if v.endswith('.tempo') and tempo: m[k] = v + '|' + tempo
+    if pads8fx:  # pads 5-8 del modo HOT CUE → efectos de deck
+        for d, (ch, base) in pads8fx.items():
+            for i, fx in enumerate(['brake', 'spin', 'echoout', 'roll4']):
+                m[n(ch, base + 4 + i)] = f'{d}.{fx}'
+    if not any(v.endswith('.jogtouch') for v in m.values()):  # jog sin sensor de toque: su botón SCRATCH activa el modo
+        m = {k: (v.replace('.vinyl', '.scratchmode') if v.endswith('.vinyl') else v) for k, v in m.items()}
+    P.append({'id': id, 'name': name, 'match': match, 'rev': REV.get(id, 720), 'tips': tips, 'map': dict(sorted(m.items(), key=lambda x: x[1]))})
+
+J = 'Jog: tocar arriba y girar = scratch (con VINYL encendido); girar el borde = empujar el tema.'
+PIONEER_TIPS = ('Pads en modo HOT CUE: 1-4 = hot cues, 5-8 = BRAKE, BACKSPIN, ECHO OUT y ROLL ¼. '
+                'Modo BEAT LOOP: pads 3-6 = loops de 1, 2, 4 y 8 beats. Modo SAMPLER: pads 1-4 = sampler. '
+                'SHIFT + PLAY = CENSOR. Jog: tocar arriba y girar = scratch (con VINYL encendido); girar el borde = empujar el tema.')
+perfil('ddj-400', 'Pioneer DDJ-400', r'DDJ-?400', 'Pioneer-DDJ-400.midi.xml', PIONEER_TIPS, jog='c64',
+       pads8fx={'A': (7, 0), 'B': (9, 0)})
+perfil('ddj-flx4', 'Pioneer DDJ-FLX4', r'FLX-?4', 'Pioneer-DDJ-FLX4.midi.xml', PIONEER_TIPS, jog='c64',
+       pads8fx={'A': (7, 0), 'B': (9, 0)})
+perfil('ddj-sb3', 'Pioneer DDJ-SB3', r'SB-?3', 'Pioneer-DDJ-SB3.midi.xml',
+       'Pads en modo HOT CUE: 1-4 = hot cues. Usa las cubiertas 1 y 2 (las 3 y 4 no se usan). Jog: tocar arriba y girar = scratch (con VINYL encendido); girar el borde = empujar el tema.',
+       deckbase=1, jog='c64', extra={c(6, 64): 'lib.scroll'})
+perfil('mixtrack-pro-3', 'Numark Mixtrack Pro 3', r'Mixtrack ?Pro ?3', 'Numark-Mixtrack-3.midi.xml',
+       'Pads: HOT CUE 1-4 = hot cues, LOOP 1-4 = loops de 1, 2, 4 y 8 beats, SAMPLER 1-4 = sampler. Jog: tocar arriba y girar = scratch (con VINYL encendido); girar el borde = empujar el tema.',
+       extra={**{c(ch, 1): f'{d}.high' for d, ch in (('A', 1), ('B', 2))}, **{c(ch, 2): f'{d}.mid' for d, ch in (('A', 1), ('B', 2))},
+              **{c(ch, 3): f'{d}.low' for d, ch in (('A', 1), ('B', 2))}, **{c(ch, 4): f'{d}.filter' for d, ch in (('A', 1), ('B', 2))},
+              **{n(ch, 0x1B + i): f'{d}.hc{i+1}' for d, ch in (('A', 1), ('B', 2)) for i in range(4)},
+              **{n(ch, 0x17 + i): f'{d}.loop{b}' for d, ch in (('A', 1), ('B', 2)) for i, b in enumerate((1, 2, 4, 8))},
+              **{n(1, 0x20 + i): f'S.{i+1}' for i in range(4)}, **{n(2, 0x20 + i): f'S.{i+1}' for i in range(4)},
+              c(0, 0x17): 'lib.scroll'})
+PADS8 = ('Los 8 pads tienen función fija (los botones de modo no cambian nada): 1-4 = hot cues, '
+         '5-8 = BRAKE, BACKSPIN, ECHO OUT y ROLL ¼. Jog: tocar arriba y girar = scratch (con VINYL encendido); girar el borde = empujar el tema.')
+perfil('mixtrack-platinum-fx', 'Numark Mixtrack Platinum FX', r'Platinum ?FX', 'Numark Mixtrack Platinum FX.midi.xml', PADS8,
+       extra={**{n(ch, 0x14 + i): f'{d}.hc{i+1}' for d, ch in (('A', 4), ('B', 5)) for i in range(4)}}, pads8fx={'A': (4, 0x14), 'B': (5, 0x14)})
+perfil('party-mix', 'Numark Party Mix', r'Party ?Mix(?! ?(MK|II|Live|Pro))', 'Numark-Party-Mix.midi.xml',
+       'Los 4 pads tienen función fija: hot cues 1-4. Botón SCRATCH: el jog hace scratch; sin él, empuja el tema. Probado con el modelo original (no el MKII).',
+       tempo='inv', extra={**{n(ch, 0x14 + i): f'{d}.hc{i+1}' for d, ch in (('A', 4), ('B', 5)) for i in range(4)}, c(15, 0): 'lib.scroll'})
+perfil('inpulse-200', 'Hercules DJControl Inpulse 200', r'Inpulse ?200(?! ?MK)', 'Hercules_DJControl_Inpulse_200.midi.xml',
+       'Pads en modo HOT CUE: hot cues 1-4. Modo SAMPLER: sampler 1-4. Jog: tocar arriba y girar = scratch (con VINYL encendido); girar el borde = empujar el tema.', tempo='inv')
+perfil('inpulse-300', 'Hercules DJControl Inpulse 300', r'Inpulse ?300(?! ?MK)', 'Hercules_DJControl_Inpulse_300.midi.xml',
+       'Pads en modo HOT CUE: 1-4 = hot cues, 5-8 = BRAKE, BACKSPIN, ECHO OUT y ROLL ¼. Modo ROLL: rolls de ½, ¼ y ⅛. Jog: tocar arriba y girar = scratch (con VINYL encendido); girar el borde = empujar el tema.',
+       tempo='inv', pads8fx={'A': (6, 0), 'B': (7, 0)})
+perfil('inpulse-500', 'Hercules DJControl Inpulse 500', r'Inpulse ?500', 'Hercules_DJControl_Inpulse_500.midi.xml',
+       'Pads en modo HOT CUE: 1-4 = hot cues, 5-8 = BRAKE, BACKSPIN, ECHO OUT y ROLL ¼. Jog: tocar arriba y girar = scratch (con VINYL encendido); girar el borde = empujar el tema.',
+       tempo='inv', extra={c(0, 0): 'xf', c(0, 1): 'lib.scroll', **{n(ch, 8 + i): f'{d}.hc{i+1}|clr' for d, ch in (('A', 6), ('B', 7)) for i in range(4)}}, pads8fx={'A': (6, 0), 'B': (7, 0)})
+perfil('mc7000', 'Denon DJ MC7000', r'MC ?7000', 'Denon-MC7000.midi.xml',
+       'Los 8 pads tienen función fija: 1-4 = hot cues, 5-8 = BRAKE, BACKSPIN, ECHO OUT y ROLL ¼. Usa las cubiertas 1 y 2. Jog: tocar arriba y girar = scratch (con VINYL encendido); girar el borde = empujar el tema.',
+       extra={**{n(ch, 0x14 + i): f'{d}.hc{i+1}' for d, ch in (('A', 4), ('B', 5)) for i in range(4)}, n(15, 2): 'A.load', n(15, 3): 'B.load'},
+       pads8fx={'A': (4, 0x14), 'B': (5, 0x14)})
+
+perfil('ddj-sb2', 'Pioneer DDJ-SB2', r'SB-?2', 'Pioneer-DDJ-SB2.midi.xml',
+       'Pads en modo HOT CUE: 1-4 = hot cues (SHIFT + pad = borrar). Usa las cubiertas 1 y 2. ' + J,
+       deckbase=1, jog='c64', extra={**{n(ch, i): f'{d}.hc{i+1}' for d, ch in (('A', 7), ('B', 8)) for i in range(4)},
+                                     **{n(ch, 8 + i): f'{d}.hc{i+1}|clr' for d, ch in (('A', 7), ('B', 8)) for i in range(4)}, c(6, 64): 'lib.scroll'})
+perfil('mixtrack-pro-fx', 'Numark Mixtrack Pro FX', r'Mixtrack ?Pro ?FX', 'Numark Mixtrack Pro FX.midi.xml', PADS8,
+       extra={**{n(ch, 0x14 + i): f'{d}.hc{i+1}' for d, ch in (('A', 4), ('B', 5)) for i in range(4)}}, pads8fx={'A': (4, 0x14), 'B': (5, 0x14)})
+perfil('starlight', 'Hercules DJControl Starlight', r'Starlight', 'Hercules DJControl Starlight.midi.xml',
+       'Pads en modo HOT CUE: hot cues 1-4. EQ de graves y filtro. ' + J, tempo='inv')
+perfil('mc4000', 'Denon DJ MC4000', r'MC ?4000', 'Denon MC4000.midi.xml',
+       'Pads en modo HOT CUE: hot cues 1-4 (SHIFT + pad = borrar). ' + J, tempo='inv')
+
+need = ['play', 'cue', 'sync', 'pfl', 'load', 'vol', 'tempo', 'jog', 'jogtouch', 'hc1', 'hc4']
+for p in P:
+    vals = {v.split('|')[0] for v in p['map'].values() if not v.endswith('|clr')}
+    miss = [f'{d}.{x}' for d in 'AB' for x in need if f'{d}.{x}' not in vals]
+    print(f"{p['name']:34} {len(p['map']):3} entradas  faltan: {miss}  extras: {[x for x in ('xf','lib.scroll') if x not in vals]}")
+
+hdr = ('/* Mapeos listos para controladores populares de FusiónDJ.\n'
+       '   Los números MIDI salen de la documentación de cada fabricante, contrastados con los mapeos\n'
+       '   libres del proyecto Mixxx (github.com/mixxxdj/mixxx, res/controllers). Clave: "tipo:canal:número".\n'
+       '   Sufijos: |c64 = jog centrado en 64, |inv = fader invertido, |clr = borrar hot cue.\n   Se puede editar a mano: añade un objeto con id, name, match (expresión regular del nombre del puerto MIDI), tips y map. */\n')
+open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'controladores.js'), 'w').write(hdr + 'window.CONTROLADORES=' + json.dumps(P, ensure_ascii=False, indent=1) + ';\n')

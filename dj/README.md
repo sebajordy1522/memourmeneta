@@ -37,7 +37,7 @@ El análisis comparativo está en [ANALISIS.md](ANALISIS.md).
 - **MIDI universal:** todos los controladores a la vez, **MIDI Learn** en cualquier control, botones momentáneos, mapeos exportables.
 - **Hot cues y beatgrid importados:** trae los hot cues A-D (con nombre y color), el memory cue y la rejilla de beats de **rekordbox** (XML), **VirtualDJ** (`database.xml`) y **Serato** (guardados dentro de los MP3). Los temas con datos importados llevan 📍; si ya pusiste cues propios, se respetan. En algunos MP3 puede haber un desfase de unos milisegundos según el decodificador.
 - **Scratch:** con **VINYL** encendido, tocar el jog del controlador y girarlo mueve el tema como un disco (también hacia atrás); al soltar sigue sonando desde ahí. Con el ratón: arrastra el JOG de la pantalla. Cada mapeo listo conoce la resolución de su jog.
-- **Mapeos listos (se reconocen solos):** Pioneer DDJ-400, DDJ-FLX4 y DDJ-SB3 · Numark Mixtrack Pro 3, Mixtrack Platinum FX y Party Mix · Hercules DJControl Inpulse 200, 300 y 500 · Denon DJ MC7000. Incluyen play, cue, sync, CUE de auriculares, cargar, volumen, EQ, filtro, tempo, jog (scratch y pitch bend), hot cues (y borrarlos con SHIFT), loops, sampler, navegador y crossfader. En los controladores con 8 pads, los pads 5-8 del modo HOT CUE hacen BRAKE, BACKSPIN, ECHO OUT y ROLL. El selector «🎛️» permite elegir el modelo a mano o desactivarlo; lo que asignes con MIDI Learn tiene prioridad. Los mapeos están en `controladores.js` (números MIDI tomados de los mapeos libres de [Mixxx](https://github.com/mixxxdj/mixxx)).
+- **Mapeos listos (se reconocen solos):** Pioneer DDJ-400, DDJ-FLX4, DDJ-SB2 y DDJ-SB3 · Numark Mixtrack Pro 3, Mixtrack Pro FX, Mixtrack Platinum FX y Party Mix · Hercules DJControl Inpulse 200, 300 y 500 y Starlight · Denon DJ MC4000 y MC7000. Incluyen play, cue, sync, CUE de auriculares, cargar, volumen, EQ, filtro, tempo, jog (scratch y pitch bend), hot cues (y borrarlos con SHIFT), loops, sampler, navegador y crossfader. En los controladores con 8 pads, los pads 5-8 del modo HOT CUE hacen BRAKE, BACKSPIN, ECHO OUT y ROLL. El selector «🎛️» permite elegir el modelo a mano o desactivarlo; lo que asignes con MIDI Learn tiene prioridad. Los mapeos están en `controladores.js` (números MIDI tomados de los mapeos libres de [Mixxx](https://github.com/mixxxdj/mixxx)).
 - **Luces LED:** los botones asignados se encienden en el controlador (play, cues, loops, CUE de auriculares, FX…) si el controlador acepta MIDI de vuelta por la misma nota.
 
 **Seguridad en vivo**
@@ -74,7 +74,7 @@ Para tener MIDI de serie en Mac, usa **Chrome** o **Edge**. Otra opción a futur
 ## Pruebas
 `pruebas/prueba-general.js` comprueba 33 puntos: análisis, listas, protección, sync, loops, los 20 efectos, efectos de deck, key lock, auriculares, MIDI (con LED), vídeo y proyector, grabación, modo sencillo y Safari simulado.
 `pruebas/prueba-cues.js` comprueba la importación de hot cues, memory cue y beatgrid de los tres programas (13 puntos).
-`pruebas/prueba-controladores.js` comprueba los 10 mapeos listos y el scratch (25 puntos): reconocimiento por nombre, play, LED, jog, volumen, EQ, tempo, hot cues, navegador, crossfader, pads de efectos y prioridad de MIDI Learn.
+`pruebas/prueba-controladores.js` comprueba los 14 mapeos listos y el scratch (29 puntos): reconocimiento por nombre, play, LED, jog, volumen, EQ, tempo, hot cues, navegador, crossfader, pads de efectos y prioridad de MIDI Learn.
 ```
 cd dj && python3 servidor.py 8765 &
 python3 pruebas/generar-archivos.py && node pruebas/prueba-general.js

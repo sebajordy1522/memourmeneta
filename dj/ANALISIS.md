@@ -72,7 +72,7 @@ Las funciones y precios cambian entre versiones; esto refleja el panorama genera
 
 | Característica | Serato | rekordbox | VirtualDJ | **FusiónDJ (prototipo)** |
 |---|---|---|---|---|
-| Cualquier controlador MIDI | ⚠️ Limitado | ⚠️ Limitado | ✅ | ✅ Varios a la vez + MIDI Learn + 10 mapeos listos |
+| Cualquier controlador MIDI | ⚠️ Limitado | ⚠️ Limitado | ✅ | ✅ Varios a la vez + MIDI Learn + 14 mapeos listos |
 | Sugerencia del siguiente tema | ⚠️ Básica | ✅ | ⚠️ | ✅ BPM + tonalidad (Camelot) + energía |
 | Packs de efectos externos | 💲 Packs de pago | ❌ | ✅ Plugins | ✅ Packs JSON + respuestas de impulso (.wav) |
 | Leer datos de otros programas | — | — | — | ✅ XML rekordbox, XML VirtualDJ, etiquetas de Serato |

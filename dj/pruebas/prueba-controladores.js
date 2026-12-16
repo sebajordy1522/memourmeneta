@@ -6,7 +6,8 @@ const BASE=process.env.BASE||'http://localhost:8765/';
 const results=[];const ok=(name,cond,info='')=>{results.push([cond?'PASA':'FALLA',name,info]);};
 const PUERTOS={'ddj-400':'DDJ-400','ddj-flx4':'DDJ-FLX4','ddj-sb3':'PIONEER DDJ-SB3','mixtrack-pro-3':'Mixtrack Pro 3',
   'mixtrack-platinum-fx':'Numark Mixtrack Platinum FX','party-mix':'Party Mix','inpulse-200':'DJControl Inpulse 200',
-  'inpulse-300':'DJControl Inpulse 300','inpulse-500':'DJControl Inpulse 500','mc7000':'MC7000 MIDI 1'};
+  'inpulse-300':'DJControl Inpulse 300','inpulse-500':'DJControl Inpulse 500','mc7000':'MC7000 MIDI 1',
+  'ddj-sb2':'PIONEER DDJ-SB2','mixtrack-pro-fx':'Mixtrack Pro FX','starlight':'DJControl Starlight','mc4000':'DENON DJ MC4000'};
 (async()=>{
  const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
  const p=await b.newPage({viewport:{width:1400,height:1200}});
@@ -28,14 +29,14 @@ const PUERTOS={'ddj-400':'DDJ-400','ddj-flx4':'DDJ-FLX4','ddj-sb3':'PIONEER DDJ-
    window.keyFor=(p,ctl)=>Object.keys(p.map).find(k=>p.map[k].split('|')[0]===ctl&&!p.map[k].endsWith('|clr'));
  });
  await p.click('#midiBtn');await p.waitForTimeout(200);
- const n=await ev(()=>PERFILES.length);ok('Se cargan los mapeos listos',n===10,`${n} controladores`);
+ const n=await ev(()=>PERFILES.length);ok('Se cargan los mapeos listos',n===14,`${n} controladores`);
 
  // 1) detección por nombre de puerto (y que no confunda modelos parecidos)
  const det=await ev(P=>{const out={};for(const[id,name]of Object.entries(P)){plug([name]);hookInputs();out[id]=devProf[name]?.id||null}
    const neg={};for(const name of['Party Mix MKII','DJControl Inpulse 200 MK2','Arturia KeyLab 49','DDJ-SX']){plug([name]);hookInputs();neg[name]=devProf[name]?.id||null}
    return{out,neg}},PUERTOS);
  const bad=Object.entries(det.out).filter(([id,got])=>id!==got);
- ok('Reconoce los 10 controladores por su nombre',bad.length===0,bad.map(x=>x.join('→')).join(' '));
+ ok('Reconoce los 14 controladores por su nombre',bad.length===0,bad.map(x=>x.join('→')).join(' '));
  ok('No confunde modelos parecidos (MKII, MK2, otros)',Object.values(det.neg).every(x=>x===null),JSON.stringify(det.neg));
 
  // 2) cada controlador: play, volumen, EQ al centro, tempo, jog, hot cue (y borrar), navegador, crossfader, LED
