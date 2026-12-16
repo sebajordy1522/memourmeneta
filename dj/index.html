@@ -123,6 +123,7 @@ kbd{background:#232b3c;border-radius:3px;padding:0 4px;font-size:11px}
   <h1><span>Fusión</span><b>DJ</b></h1>
   <span class="pill" id="midiStatus">MIDI: sin conectar</span>
   <button id="midiBtn">Conectar MIDI</button>
+  <button id="hidBtn" title="Controladores HID (no MIDI): Native Instruments Traktor Kontrol S2 MK1 y MK2. Chrome, Edge u Opera en computador.">🎚️ Conectar Traktor</button>
   <button id="learnBtn" title="Asigna los knobs y botones de tu controlador a cualquier control">MIDI Learn</button>
   <button id="mapExport" class="adv">Exportar mapeo</button>
   <button id="mapImportBtn" class="adv">Importar mapeo</button><input type="file" id="mapImport" accept=".json" hidden>
@@ -289,6 +290,7 @@ kbd{background:#232b3c;border-radius:3px;padding:0 4px;font-size:11px}
 <div id="toast"></div>
 
 <script src="controladores.js"></script>
+<script src="controladores-hid.js"></script>
 <script>
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -1216,7 +1218,7 @@ let maps=JSON.parse(localStorage.getItem('fusiondj.midi')||'{}');
 const saveMaps=()=>{localStorage.setItem('fusiondj.midi',JSON.stringify(maps));markMapped()};
 /* mapeos listos (controladores.js): se eligen por el nombre del puerto; lo aprendido con MIDI Learn manda */
 const PERFILES=Array.isArray(window.CONTROLADORES)?window.CONTROLADORES:[];
-let ctrlPref=localStorage.getItem('fusiondj.ctrl')||'auto';let devProf={};const ctrlSeen=new Set();
+let ctrlPref=localStorage.getItem('fusiondj.ctrl')||'auto';let devProf={},hidProf={};const ctrlSeen=new Set();
 function profileFor(name){
   if(ctrlPref==='off')return null;if(ctrlPref!=='auto')return PERFILES.find(p=>p.id===ctrlPref)||null;
   return PERFILES.find(p=>{try{return new RegExp(p.match,'i').test(name)}catch(e){return false}})||null}
@@ -1225,7 +1227,7 @@ function activeMaps(){const all=Object.entries(maps);for(const[dev,p]of Object.e
 function markMapped(){const ctls=new Set(activeMaps().map(([,c])=>c.split('|')[0]));$$('[data-ctl]').forEach(e=>e.classList.toggle('mapped',ctls.has(e.dataset.ctl)))}
 function ctrlInfo(){
   const devs=Object.keys(devProf),el=$('#ctrlInfo');if(!el)return;
-  if(!devs.length){el.textContent=`🎛️ Mapeos listos para ${PERFILES.length} controladores. Conéctalo y pulsa «Conectar MIDI».`;return}
+  if(!devs.length){el.textContent=`🎛️ Mapeos listos para ${PERFILES.length} controladores MIDI y ${(window.CONTROLADORES_HID||[]).length} Traktor HID. Conéctalo y pulsa «Conectar MIDI» (o «Conectar Traktor»).`;return}
   el.innerHTML=devs.map(d=>{const p=devProf[d];return p?`🎛️ <b>${esc(d)}</b> → mapeo <b>${esc(p.name)}</b>. ${esc(p.tips||'')}`:`🎛️ <b>${esc(d)}</b>: sin mapeo listo. Usa «MIDI Learn».`}).join('<br>')}
 {const sel=$('#ctrlSel');sel.innerHTML=`<option value="auto">🎛️ Automático</option><option value="off">🎛️ Ninguno (solo MIDI Learn)</option>`+PERFILES.map(p=>`<option value="${esc(p.id)}">🎛️ ${esc(p.name)}</option>`).join('');
   sel.value=PERFILES.some(p=>p.id===ctrlPref)||ctrlPref==='off'?ctrlPref:'auto';
@@ -1236,7 +1238,7 @@ $('#midiBtn').onclick=async()=>{
   try{midi=await navigator.requestMIDIAccess({sysex:false});midi.onstatechange=hookInputs;hookInputs()}catch(e){toast('Permiso MIDI denegado')}
 };
 function hookInputs(){
-  ledCache={};const names=[];devProf={};
+  ledCache={};const names=[];devProf={...hidProf};
   midi.inputs.forEach(inp=>{inp.onmidimessage=e=>onMidi(e,inp);names.push(inp.name);const p=profileFor(inp.name||'');devProf[inp.name]=p;
     if(p&&!ctrlSeen.has(inp.name)){ctrlSeen.add(inp.name);toast(`🎛️ ${p.name}: mapeo listo cargado`)}});
   markMapped();ctrlInfo();
@@ -1272,6 +1274,7 @@ function applyCtl(full,val,kind,raw,key){
     if(d.scrMode){d.scratchTouch(true,true);d.scratchMove(r*spt);d.autoT=setTimeout(()=>{d.autoT=0;d.scratchTouch(false)},160);return}
     d.nudge(Math.sign(r));return}
   if(el.tagName==='INPUT'&&el.type==='range'){const min=+el.min,max=+el.max;let v;
+    if(mod==='rel'){if(kind!=='cc')return;el.value=Math.min(max,Math.max(min,+el.value+rel()*(max-min)/40));el.dispatchEvent(new Event('input'));return}
     if(kind==='note')v=val?max:min;
     else if(min<0&&max>0&&min!==-max)v=val<.5?min*(1-val*2):(val-.5)*2*max; // EQ: el centro del knob = 0 dB
     else v=min+val*(max-min);
@@ -1280,6 +1283,51 @@ function applyCtl(full,val,kind,raw,key){
   if(mod==='clr'){const m=ctl.match(/^([AB])\.hc(\d)$/);if(m&&val>=.5&&was<.5)decks.find(x=>x.id===m[1]).hotcue(+m[2]-1,true);return}
   if(el.hasAttribute('data-mom')){if(val>=.5&&was<.5)el.dispatchEvent(new Event('press'));else if(val<.5&&was>=.5)el.dispatchEvent(new Event('release'));return}
   if(val>=.5&&was<.5)el.click();
+}
+/* --- controladores HID (WebHID): Traktor Kontrol S2 MK1/MK2 --- */
+const HIDP=window.FusionHID||null,hidDevs=new Map();
+function hidName(dev,p){return`${p.name} (HID)`}
+function hidReportSizes(dev){const z={};for(const c of dev.collections||[])for(const r of c.outputReports||[]){let bits=0;for(const it of r.items||[])bits+=(it.reportSize||0)*(it.reportCount||0);if(bits)z[r.reportId]=Math.ceil(bits/8)}return z}
+async function hidAttach(dev){
+  if(!HIDP||hidDevs.has(dev))return;const p=HIDP.perfiles.find(x=>x.vendorId===dev.vendorId&&x.productId===dev.productId);if(!p)return;
+  try{if(!dev.opened)await dev.open()}catch(e){toast(`No se pudo abrir ${p.name}: ${e.message}. ¿Lo está usando Traktor u otro programa?`);return}
+  const name=hidName(dev,p),st={prev:{},held:{},cal:null,sizes:hidReportSizes(dev),last:{}};hidDevs.set(dev,{p,name,st});
+  if(p.jogCal&&dev.receiveFeatureReport){try{const dv=await dev.receiveFeatureReport(p.jogCal);let b=new Uint8Array(dv.buffer,dv.byteOffset,dv.byteLength);if(b[0]===p.jogCal&&b.length>8)b=b.subarray(1);st.cal=HIDP.parseJogCal(b)}catch(e){}}
+  dev.addEventListener('inputreport',e=>onHid(dev,e.reportId,new Uint8Array(e.data.buffer,e.data.byteOffset,e.data.byteLength)));
+  hidProf[name]=p;devProf[name]=p;markMapped();ctrlInfo();hidStatus();hidLeds(true);toast(`🎚️ ${p.name}: conectado con su mapeo listo`);logMidi('HID: '+name);
+}
+function hidDetach(dev){const h=hidDevs.get(dev);if(!h)return;hidDevs.delete(dev);delete hidProf[h.name];delete devProf[h.name];markMapped();ctrlInfo();hidStatus();toast(`🎚️ ${h.p.name} desconectado`)}
+function hidStatus(){const b=$('#hidBtn');if(!b)return;const n=hidDevs.size;b.classList.toggle('on',n>0);b.textContent=n?`🎚️ Traktor: ${[...hidDevs.values()].map(h=>h.p.name.replace(/^Native Instruments Traktor Kontrol /,'')).join(', ')}`:'🎚️ Conectar Traktor'}
+function onHid(dev,rid,bytes){
+  const h=hidDevs.get(dev);if(!h)return;const{p,name,st}=h;
+  for(const ev of HIDP.decode(p,st,rid,bytes)){
+    if(ev.ctl==='shift'){prevVal[name+'|shift']=ev.val;continue}
+    let sub=ev.sub;
+    if(ev.kind==='note'){if(ev.val){if(st.shift>0&&lookupCtl(name,sub+'+s'))sub+='+s';st.held[ev.sub]=sub}else{sub=st.held[ev.sub]||sub;delete st.held[ev.sub]}}
+    else if(st.shift>0&&lookupCtl(name,sub+'+s'))sub+='+s';
+    const key=`${name}|${sub}`;
+    if(learning&&learnTarget){if(ev.kind==='note'&&!ev.val)continue;maps[key]=learnTarget.dataset.ctl;saveMaps();logMidi(`Asignado ${sub} (${name}) → ${learnTarget.dataset.ctl}`);learnTarget.classList.remove('target');learnTarget=null;continue}
+    const ctl=lookupCtl(name,sub);
+    if(ev.kind==='note'||!/\.jog$|lib\.scroll/.test(ctl||''))logMidi(`${name}: ${sub} = ${ev.raw}${ctl?' → '+ctl:''}`);
+    if(ctl)applyCtl(ctl,ev.val,ev.kind,ev.raw,key);
+  }
+}
+function hidLeds(force){
+  for(const[dev,{p,st}]of hidDevs){
+    const rep=HIDP.leds(p,c=>{if(c==='usb')return true;const m=c.match(/^([AB])\.loaded$/);if(m)return!!decks[m[1]==='A'?0:1].buffer;return ledState(c)},st.sizes);
+    for(const[rid,b]of Object.entries(rep)){const sig=b.join(',');if(!force&&st.last[rid]===sig)continue;st.last[rid]=sig;dev.sendReport(+rid,b).catch(()=>{st.last[rid]=''})}
+  }
+}
+setInterval(()=>{if(hidDevs.size)hidLeds(false)},80);
+$('#hidBtn').onclick=async()=>{
+  if(!navigator.hid)return toast(isSafari?'Safari no tiene WebHID: para las Traktor S2 usa Chrome, Edge u Opera en el computador.':'Este navegador no tiene WebHID: usa Chrome, Edge u Opera en el computador.');
+  if(!HIDP)return toast('Falta controladores-hid.js');
+  try{const devs=await navigator.hid.requestDevice({filters:HIDP.perfiles.map(p=>({vendorId:p.vendorId,productId:p.productId}))});
+    if(!devs.length)return toast('No elegiste ningún controlador');for(const d of devs)await hidAttach(d)}catch(e){toast('Permiso HID denegado: '+e.message)}
+};
+if(navigator.hid&&HIDP){
+  navigator.hid.addEventListener('connect',e=>hidAttach(e.device));navigator.hid.addEventListener('disconnect',e=>hidDetach(e.device));
+  navigator.hid.getDevices().then(ds=>ds.forEach(hidAttach)).catch(()=>{}); // los ya autorizados se reconectan solos
 }
 /* --- luces LED del controlador (salida MIDI) --- */
 let ledCache={};
@@ -1509,7 +1557,7 @@ const isSafari=/^((?!chrome|chromium|android|crios|fxios|edg|opr).)*safari/i.tes
 const isFirefox=/firefox|fxios/i.test(navigator.userAgent);
 if(navigator.audioSession)try{navigator.audioSession.type='playback'}catch(e){}
 (function compat(){
-  const f=[['Controladores MIDI',!!navigator.requestMIDIAccess],['Key lock (AudioWorklet)',!!ctx.audioWorklet],['Análisis en segundo plano',!!window.Worker],
+  const f=[['Controladores MIDI',!!navigator.requestMIDIAccess],['Traktor S2 (WebHID)',!!navigator.hid],['Key lock (AudioWorklet)',!!ctx.audioWorklet],['Análisis en segundo plano',!!window.Worker],
     ['Elegir salida de audio',canSinkCtx||canSinkEl],['Grabar la mezcla',!!window.MediaRecorder],['Proyección de vídeo',true],['Stems con IA'+(navigator.gpu?' (GPU)':' (solo CPU, lento)'),typeof Worker!=='undefined']];
   $('#compat').innerHTML=f.map(([n,ok])=>`<span class="${ok?'yes':'no'}">${ok?'✅':'❌'} ${n}</span>`).join('');
   $('#browserName').textContent=isSafari?'(Safari)':isFirefox?'(Firefox)':/edg/i.test(navigator.userAgent)?'(Edge)':/chrome/i.test(navigator.userAgent)?'(Chrome)':'';
