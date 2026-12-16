@@ -7,7 +7,8 @@ const results=[];const ok=(name,cond,info='')=>{results.push([cond?'PASA':'FALLA
 const PUERTOS={'ddj-400':'DDJ-400','ddj-flx4':'DDJ-FLX4','ddj-sb3':'PIONEER DDJ-SB3','mixtrack-pro-3':'Mixtrack Pro 3',
   'mixtrack-platinum-fx':'Numark Mixtrack Platinum FX','party-mix':'Party Mix','inpulse-200':'DJControl Inpulse 200',
   'inpulse-300':'DJControl Inpulse 300','inpulse-500':'DJControl Inpulse 500','mc7000':'MC7000 MIDI 1',
-  'ddj-sb2':'PIONEER DDJ-SB2','mixtrack-pro-fx':'Mixtrack Pro FX','starlight':'DJControl Starlight','mc4000':'DENON DJ MC4000'};
+  'ddj-sb2':'PIONEER DDJ-SB2','mixtrack-pro-fx':'Mixtrack Pro FX','starlight':'DJControl Starlight','mc4000':'DENON DJ MC4000',
+  'ddj-200':'DDJ-200','djcontrol-mix':'DJControl Mix','dj2go2-touch':'DJ2GO2 Touch'};
 (async()=>{
  const b=await chromium.launch({args:['--autoplay-policy=no-user-gesture-required']});
  const p=await b.newPage({viewport:{width:1400,height:1200}});
@@ -29,14 +30,14 @@ const PUERTOS={'ddj-400':'DDJ-400','ddj-flx4':'DDJ-FLX4','ddj-sb3':'PIONEER DDJ-
    window.keyFor=(p,ctl)=>Object.keys(p.map).find(k=>p.map[k].split('|')[0]===ctl&&!p.map[k].endsWith('|clr'));
  });
  await p.click('#midiBtn');await p.waitForTimeout(200);
- const n=await ev(()=>PERFILES.length);ok('Se cargan los mapeos listos',n===15,`${n} controladores`);
+ const n=await ev(()=>PERFILES.length);ok('Se cargan los mapeos listos',n===18,`${n} controladores`);
 
  // 1) detección por nombre de puerto (y que no confunda modelos parecidos)
  const det=await ev(P=>{const out={};for(const[id,name]of Object.entries(P)){plug([name]);hookInputs();out[id]=devProf[name]?.id||null}
-   const neg={};for(const name of['Party Mix MKII','DJControl Inpulse 200 MK2','Arturia KeyLab 49','DDJ-SX']){plug([name]);hookInputs();neg[name]=devProf[name]?.id||null}
+   const neg={};for(const name of['Party Mix MKII','DJControl Inpulse 200 MK2','Arturia KeyLab 49','DDJ-SX','DJControl Mix Ultra']){plug([name]);hookInputs();neg[name]=devProf[name]?.id||null}
    return{out,neg}},PUERTOS);
  const bad=Object.entries(det.out).filter(([id,got])=>id!==got);
- ok('Reconoce los 14 controladores por su nombre',bad.length===0,bad.map(x=>x.join('→')).join(' '));
+ ok('Reconoce los 17 controladores por su nombre',bad.length===0,bad.map(x=>x.join('→')).join(' '));
  const x1=await ev(()=>{const out={};for(const name of['Traktor Kontrol X1','Traktor Kontrol X1 MK2','Kontrol X1 MK3']){plug([name]);hookInputs();out[name]=devProf[name]?.id||null}return out});
  ok('Reconoce la Traktor X1 (y no la X1 MK2/MK3, que usan otro MIDI)',x1['Traktor Kontrol X1']==='traktor-x1'&&!x1['Traktor Kontrol X1 MK2']&&!x1['Kontrol X1 MK3'],JSON.stringify(x1));
  ok('No confunde modelos parecidos (MKII, MK2, otros)',Object.values(det.neg).every(x=>x===null),JSON.stringify(det.neg));
@@ -50,17 +51,17 @@ const PUERTOS={'ddj-400':'DDJ-400','ddj-flx4':'DDJ-FLX4','ddj-sb3':'PIONEER DDJ-
      await new Promise(r=>setTimeout(r,120));f.led=__sent.some(s=>{const m=msg(k('A.play'),1);return s===m.join(',')});
      send(port,k('A.jog'),P.map[k('A.jog')].endsWith('|c64')?65:1);f.jog=A.bendDir===1;A.endBend();
      tap(port,k('A.play'));await new Promise(r=>setTimeout(r,100));f.stop=!A.playing;
-     send(port,k('B.vol'),0);const v0=+document.querySelectorAll('.k-vol')[1].value;send(port,k('B.vol'),127);const v1=+document.querySelectorAll('.k-vol')[1].value;f.vol=v0===0&&v1===100;
-     const eq=k('A.mid')||k('A.low');send(port,eq,64);f.eq=+document.querySelector(`[data-ctl="${P.map[eq].split('|')[0]}"]`).value===0;
+     if(k('B.vol')){send(port,k('B.vol'),0);const v0=+document.querySelectorAll('.k-vol')[1].value;send(port,k('B.vol'),127);const v1=+document.querySelectorAll('.k-vol')[1].value;f.vol=v0===0&&v1===100}else f.vol='—'; // el DJ2GO2 Touch no tiene faders de canal
+     const eq=k('A.mid')||k('A.low');if(eq){send(port,eq,64);f.eq=+document.querySelector(`[data-ctl="${P.map[eq].split('|')[0]}"]`).value===0}else f.eq='—'; // DJ2GO2 Touch: solo filtro
      const tk=k('A.tempo'),inv=P.map[tk].endsWith('|inv');send(port,tk,127);f.tempo=+A.ui.tempo.value===(inv?-100:100);f.tempoDir=inv?'invertido':'directo';send(port,tk,64);
      A.cues[0]=null;tap(port,k('A.hc1'));f.hc=A.cues[0]!=null;
      const clr=Object.keys(P.map).find(x=>P.map[x]==='A.hc1|clr');if(clr){tap(port,clr);f.clr=A.cues[0]==null}else f.clr='—';
      if(k('lib.scroll')){selIdx=0;renderLib();send(port,k('lib.scroll'),1);f.lib=selIdx===1;send(port,k('lib.scroll'),127);f.lib=f.lib&&selIdx===0}else f.lib='—';
      if(k('xf')){send(port,k('xf'),0);f.xf=+document.querySelector('[data-ctl="xf"]').value===+document.querySelector('[data-ctl="xf"]').min}else f.xf='—';
      return f},[id,port]);
-   const must=['play','led','jog','stop','vol','eq','tempo','hc'];const opt=['clr','lib','xf'];
+   const must=['play','led','jog','stop','tempo','hc'];const opt=['vol','eq','clr','lib','xf'];
    const fails=[...must.filter(x=>r[x]!==true),...opt.filter(x=>r[x]===false)];
-   ok(`${port}: play, LED, jog, volumen, EQ, tempo, hot cue${r.clr===true?', borrar cue':''}${r.lib===true?', navegador':''}${r.xf===true?', crossfader':''}`,fails.length===0,fails.length?'falla: '+fails.join(','):`tempo ${r.tempoDir}`);
+   ok(`${port}: play, LED, jog${r.vol===true?', volumen':''}${r.eq===true?', EQ':''}, tempo, hot cue${r.clr===true?', borrar cue':''}${r.lib===true?', navegador':''}${r.xf===true?', crossfader':''}`,fails.length===0,fails.length?'falla: '+fails.join(','):`tempo ${r.tempoDir}`);
  }
 
  // 3) los pads 5-8 hacen efectos de deck mientras se mantienen pulsados

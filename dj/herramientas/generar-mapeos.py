@@ -18,7 +18,8 @@ P = []
 # pasos del jog por vuelta (de los scripts de Mixxx: scratchEnable)
 REV = {'ddj-400': 720, 'ddj-flx4': 720, 'ddj-sb3': 720, 'mixtrack-pro-3': 1200, 'mixtrack-platinum-fx': 1024, 'party-mix': 340,
        'inpulse-200': 248, 'inpulse-300': 248, 'inpulse-500': 720, 'mc7000': 894,
-       'ddj-sb2': 720, 'mixtrack-pro-fx': 1024, 'starlight': 248, 'mc4000': 605}
+       'ddj-sb2': 720, 'mixtrack-pro-fx': 1024, 'starlight': 248, 'mc4000': 605,
+       'ddj-200': 128, 'djcontrol-mix': 248}
 def perfil(id, name, match, fname, tips, deckbase=0, jog=None, tempo=None, drop=(), extra=None, pads8fx=None):
     m, _ = conv.convert(fname, deckbase)
     m = {k: v for k, v in m.items() if not any(re.fullmatch(d, v) for d in drop)}
@@ -86,6 +87,34 @@ perfil('starlight', 'Hercules DJControl Starlight', r'Starlight', 'Hercules DJCo
        'Pads en modo HOT CUE: hot cues 1-4. EQ de graves y filtro. ' + J, tempo='inv')
 perfil('mc4000', 'Denon DJ MC4000', r'MC ?4000', 'Denon MC4000.midi.xml',
        'Pads en modo HOT CUE: hot cues 1-4 (SHIFT + pad = borrar). ' + J, tempo='inv')
+
+# Pioneer DDJ-200 (controlador para el móvil, sin navegador ni botones LOAD): pads por MIDI en los canales 8-11.
+perfil('ddj-200', 'Pioneer DDJ-200', r'DDJ-?200', 'Pioneer DDJ-200.midi.xml',
+       'Pads: 1-4 = hot cues (SHIFT + pad = borrar), 5-8 = BRAKE, BACKSPIN, ECHO OUT y ROLL ¼. El knob de cada canal es el filtro. '
+       'No tiene botones LOAD: carga los temas con el ratón o el teclado. ' + J,
+       jog='c64', extra={**{n(ch, i): f'{d}.hc{i+1}' for d, ch in (('A', 7), ('B', 9)) for i in range(4)},
+                         **{n(ch, i): f'{d}.hc{i+1}|clr' for d, ch in (('A', 8), ('B', 10)) for i in range(4)},
+                         **{c(ch, 0x22): f'{d}.jog' for d, ch in (('A', 0), ('B', 1))},
+                         **{c(ch, x): f'{d}.{k}' for d, ch in (('A', 0), ('B', 1)) for x, k in ((7, 'high'), (11, 'mid'), (15, 'low'))}},
+       pads8fx={'A': (7, 0), 'B': (9, 0)})
+perfil('djcontrol-mix', 'Hercules DJControl MIX', r'DJControl ?MIX(?! ?Ultra)', 'Hercules DJControl MIX.midi.xml',
+       'Pads en modo HOT CUE: hot cues 1-4 (SHIFT + pad = borrar). Modo LOOP: loops de 1, 2, 4 y 8 beats. Modo SAMPLER: sampler 1-4. ' + J,
+       tempo='inv')
+
+# Numark DJ2GO2 Touch: el mapeo de Mixxx va todo por script; números tomados de su XML (Numark_DJ2GO2_Touch.midi.xml).
+DJ2GO2 = {c(15, 8): 'xf', c(15, 10): 'master', c(15, 12): 'hp.vol', c(15, 0): 'lib.scroll'}
+for d, ch, pads in (('A', 0, 4), ('B', 1, 5)):
+    DJ2GO2.update({n(ch, 0): f'{d}.play', n(ch, 1): f'{d}.cue', n(ch, 2): f'{d}.sync', n(ch, 0x1B): f'{d}.pfl',
+                   n(ch, 6): f'{d}.jogtouch', c(ch, 6): f'{d}.jog', c(ch, 9): f'{d}.tempo', c(ch, 0x16): f'{d}.filter',
+                   n(15, 2 + ch): f'{d}.load'})
+    DJ2GO2.update({n(pads, 1 + i): f'{d}.hc{i+1}' for i in range(4)})
+    DJ2GO2.update({n(pads, 9 + i): f'{d}.hc{i+1}|clr' for i in range(4)})
+    DJ2GO2.update({n(pads, 0x11 + i): f'{d}.loop{b}' for i, b in enumerate((1, 2, 4, 8))})
+    DJ2GO2.update({n(pads, 0x31 + i): f'S.{i+1}' for i in range(4)})
+P.append({'id': 'dj2go2-touch', 'name': 'Numark DJ2GO2 Touch', 'match': r'DJ2GO2', 'rev': 236,
+          'tips': 'Pads: modo CUES = hot cues 1-4 (SHIFT + pad = borrar), modo AUTO LOOP = loops de 1, 2, 4 y 8 beats, modo SAMPLER = sampler 1-4. '
+                  'El knob de cada deck es el filtro. El encoder mueve la lista y LOAD carga en cada deck. ' + J,
+          'map': dict(sorted(DJ2GO2.items(), key=lambda x: x[1]))})
 
 # Traktor Kontrol X1 (MK1, modo MIDI de fábrica): todo va por CC en el canal 1; las luces responden al mismo CC.
 # Números tomados del script de Mixxx (Traktor-Kontrol-X1.js). No tiene jog: su encoder empuja el tema.
