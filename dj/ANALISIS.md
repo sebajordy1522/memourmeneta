@@ -76,6 +76,7 @@ Las funciones y precios cambian entre versiones; esto refleja el panorama genera
 | Sugerencia del siguiente tema | ⚠️ Básica | ✅ | ⚠️ | ✅ BPM + tonalidad (Camelot) + energía |
 | Packs de efectos externos | 💲 Packs de pago | ❌ | ✅ Plugins | ✅ Packs JSON + respuestas de impulso (.wav) |
 | Leer datos de otros programas | — | — | — | ✅ XML rekordbox, XML VirtualDJ, etiquetas de Serato |
+| Pre-escucha con auriculares | ✅ | ✅ | ✅ | ✅ 4 salidas, otro dispositivo o split mono |
 | Grabar la mezcla | ✅ | ✅ | ✅ | ✅ |
 | Sampler | ✅ | ✅ | ✅ | ✅ 4 pads |
 | Stems | ✅ | ✅ | ✅ | ❌ (hoja de ruta) |
@@ -95,4 +96,4 @@ Las funciones y precios cambian entre versiones; esto refleja el panorama genera
 
 - **No se copia código ni recursos** de esos programas (son software propietario). Se replican *ideas* y se leen **formatos de exportación** del propio usuario.
 - Los **plugins VST/AU** no pueden cargarse en un navegador. Para eso haría falta una versión de escritorio (por ejemplo con JUCE en C++). El prototipo usa un formato abierto de packs (JSON + archivos de reverb .wav).
-- Salida de auriculares separada (pre-escucha), stems y key lock son la siguiente fase (ver README).
+- Stems y key lock son la siguiente fase (ver README).

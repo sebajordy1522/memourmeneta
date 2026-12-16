@@ -48,6 +48,14 @@ canvas.zoom{height:90px}canvas.ov{height:34px;margin-top:4px;cursor:pointer}
 .vu{height:110px;width:8px;background:#07090d;border-radius:4px;position:relative;overflow:hidden;align-self:center}
 .vu i{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(to top,var(--ok),var(--warn) 75%,#ff4d4d);height:0}
 .fadrow{display:flex;gap:8px;justify-content:center}
+.pfl{padding:5px 0;font-weight:700}
+.pfl.on{background:#4a3a10;border-color:var(--warn);color:var(--warn)}
+.hp{border-top:1px solid var(--line);padding-top:8px;display:flex;flex-direction:column;gap:4px}
+.hp label{font-size:11px;color:var(--mut);display:flex;justify-content:space-between;align-items:center}
+.hpvu{height:6px;background:#07090d;border-radius:3px;overflow:hidden}.hpvu i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--ok),var(--warn) 75%,#ff4d4d)}
+.outs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:end}
+.outs label{display:flex;flex-direction:column;gap:3px;color:var(--mut);font-size:12px}
+.outs select{width:100%}
 input[type=range]{accent-color:var(--a)}
 .deck[data-d=B] input[type=range]{accent-color:var(--b)}
 .pads{display:grid;grid-template-columns:repeat(4,1fr);gap:5px}
@@ -109,6 +117,14 @@ kbd{background:#232b3c;border-radius:3px;padding:0 4px;font-size:11px}
     <label class="muted">Curva
       <select id="xfCurve"><option value="smooth">Suave (potencia constante)</option><option value="cut">Corte (scratch)</option><option value="lin">Lineal</option></select>
     </label>
+    <div class="hp">
+      <strong>🎧 Auriculares <small class="muted" id="hpModeShort">(sin configurar)</small></strong>
+      <label>Cue <span>Master</span></label>
+      <input type="range" id="hpMix" min="0" max="100" value="0" data-ctl="hp.mix">
+      <label>Volumen</label>
+      <input type="range" id="hpVol" min="0" max="100" value="80" data-ctl="hp.vol">
+      <div class="hpvu"><i id="hpVu"></i></div>
+    </div>
     <div class="muted">Sampler <small>(Mayús+clic: cargar sonido propio)</small></div>
     <div class="pads" id="pads"></div>
     <label class="muted">Volumen sampler <input type="range" id="sampVol" min="0" max="100" value="70" data-ctl="sampler.vol" style="width:100%"></label>
@@ -146,6 +162,24 @@ kbd{background:#232b3c;border-radius:3px;padding:0 4px;font-size:11px}
 </div>
 
 <section class="panel" style="margin-top:10px">
+  <div class="libtools"><strong>🎧 Salidas de audio (pre-escucha)</strong><span class="grow"></span>
+    <button id="devNames" title="El navegador solo muestra los nombres de las tarjetas de sonido si das permiso de micrófono (no se graba nada)">Mostrar nombres de dispositivos</button>
+    <button id="devRefresh">Actualizar lista</button></div>
+  <div class="outs">
+    <label>Modo de auriculares
+      <select id="hpMode">
+        <option value="off">Sin auriculares (solo master)</option>
+        <option value="ch34">Controlador de 4 salidas: master 1-2, auriculares 3-4</option>
+        <option value="device">Otro dispositivo para auriculares</option>
+        <option value="split">Split mono: izq. = cue, der. = master (cable divisor)</option>
+      </select></label>
+    <label>Salida master (altavoces)<select id="mainDev"></select></label>
+    <label>Salida auriculares<select id="hpDev"></select></label>
+  </div>
+  <div class="muted" id="outStatus" style="margin-top:6px"></div>
+</section>
+
+<section class="panel" style="margin-top:10px">
   <div class="libtools"><strong>Packs de efectos</strong>
     <button id="fxFileBtn">Cargar pack (.json) o reverb (.wav)</button><input type="file" id="fxFile" accept=".json,.wav,.aif,.aiff,.mp3,.ogg,.flac" multiple hidden>
     <input type="url" id="fxUrl" placeholder="https://… URL de un pack .json o un .wav" style="width:320px"><button id="fxUrlBtn">Descargar</button>
@@ -159,7 +193,8 @@ kbd{background:#232b3c;border-radius:3px;padding:0 4px;font-size:11px}
     <p><b>Jog:</b> mapea un CC relativo (valores 1–63 adelante, 65–127 atrás) o usa la rueda del ratón sobre el jog.</p>
     <p><b>Hot cues:</b> clic = crear/saltar · Mayús+clic = borrar.</p>
     <p><b>CUE:</b> parado = marca el punto · reproduciendo = vuelve al punto y para.</p>
-    <p><b>Teclado:</b> <kbd>Q</kbd>/<kbd>P</kbd> play A/B · <kbd>W</kbd>/<kbd>O</kbd> cue · <kbd>1-4</kbd> hot cues A · <kbd>7-0</kbd> hot cues B · <kbd>←</kbd>/<kbd>→</kbd> crossfader · <kbd>Z</kbd>/<kbd>M</kbd> sync A/B.</p>
+    <p><b>Pre-escucha:</b> pulsa <b>🎧 CUE</b> en un canal para oírlo en los auriculares aunque su fader esté bajado. «Cue ↔ Master» mezcla lo que oyes. Elige el modo en «Salidas de audio».</p>
+    <p><b>Teclado:</b> <kbd>Q</kbd>/<kbd>P</kbd> play A/B · <kbd>W</kbd>/<kbd>O</kbd> cue · <kbd>1-4</kbd> hot cues A · <kbd>7-0</kbd> hot cues B · <kbd>←</kbd>/<kbd>→</kbd> crossfader · <kbd>Z</kbd>/<kbd>M</kbd> sync A/B · <kbd>A</kbd>/<kbd>L</kbd> pre-escucha A/B.</p>
     <p><b>Sugerencias:</b> compara BPM (±8 %, admite mitad/doble), tonalidad con la rueda Camelot y energía. Los temas ya tocados se marcan y bajan.</p>
     <p><b>Importar:</b> rekordbox (XML exportado), VirtualDJ (<code>database.xml</code>) y las etiquetas BPM/tonalidad que Serato escribe en los MP3. Los datos se aplican a los archivos con el mismo nombre.</p>
     <p><b>Packs de efectos:</b> un .json con <code>{"name","effects":[{"name","type","params"}]}</code> (tipos: delay, reverb, flanger, phaser, autofilter, crush, dist, gate) o un .wav de respuesta de impulso (reverbs de salas reales, muy comunes gratis en la web).</p>
@@ -180,7 +215,13 @@ function toast(m){const t=$('#toast');t.textContent=m;t.style.opacity=1;clearTim
 const ctx=new (window.AudioContext||window.webkitAudioContext)();
 const masterGain=ctx.createGain(); masterGain.gain.value=.85;
 const limiter=ctx.createDynamicsCompressor(); limiter.threshold.value=-1; limiter.ratio.value=20; limiter.attack.value=.002; limiter.release.value=.1;
-masterGain.connect(limiter); limiter.connect(ctx.destination);
+masterGain.connect(limiter);
+/* --- bus de pre-escucha (auriculares) --- */
+const mainOut=ctx.createGain(); limiter.connect(mainOut);
+const cueBus=ctx.createGain(), hpCue=ctx.createGain(), hpMst=ctx.createGain(), hpOut=ctx.createGain(), hpAn=ctx.createAnalyser();
+const hpLim=ctx.createDynamicsCompressor(); hpLim.threshold.value=-1; hpLim.ratio.value=20; hpLim.attack.value=.002; hpLim.release.value=.1;
+cueBus.connect(hpCue); limiter.connect(hpMst); hpCue.connect(hpLim); hpMst.connect(hpLim); hpLim.connect(hpOut); hpOut.connect(hpAn); hpAn.fftSize=512;
+mainOut.connect(ctx.destination);
 const resume=()=>{if(ctx.state!=='running')ctx.resume()};
 document.addEventListener('pointerdown',resume); document.addEventListener('keydown',resume);
 
@@ -356,6 +397,7 @@ class Deck{
     this.filt.type='allpass';this.fxIn=g();this.dry=g();this.wet=g();this.wet.gain.value=0;this.post=g();this.fader=g();this.xf=g();this.an=ctx.createAnalyser();this.an.fftSize=1024;
     this.trim.connect(this.low);this.low.connect(this.mid);this.mid.connect(this.high);this.high.connect(this.filt);this.filt.connect(this.fxIn);
     this.fxIn.connect(this.dry);this.dry.connect(this.post);this.wet.connect(this.post);this.post.connect(this.an);this.post.connect(this.fader);this.fader.connect(this.xf);this.xf.connect(masterGain);
+    this.pflG=g();this.pflG.gain.value=0;this.pflOn=false;this.post.connect(this.pflG);this.pflG.connect(cueBus);
     this.render();this.buildChannel();
   }
   effBpm(){return this.bpm*this.rate}
@@ -404,13 +446,19 @@ class Deck{
     const d=this.id,el=$(`.ch[data-ch="${d}"]`);
     const k=(name,ctl,min,max,val)=>`<label>${name}<span class="v"></span></label><input type="range" min="${min}" max="${max}" value="${val}" data-ctl="${d}.${ctl}" class="k-${ctl}">`;
     el.innerHTML=`<strong style="text-align:center;color:var(--${d.toLowerCase()})">${d}</strong>${k('Ganancia','trim',0,200,100)}${k('Agudos','high',-26,6,0)}${k('Medios','mid',-26,6,0)}${k('Graves','low',-26,6,0)}${k('Filtro','filter',-100,100,0)}
-      <div class="fadrow"><input type="range" class="fader k-vol" min="0" max="100" value="80" data-ctl="${d}.vol"><div class="vu"><i></i></div></div>`;
+      <div class="fadrow"><input type="range" class="fader k-vol" min="0" max="100" value="80" data-ctl="${d}.vol"><div class="vu"><i></i></div></div>
+      <button class="pfl" data-ctl="${d}.pfl" title="Pre-escucha en auriculares">🎧 CUE</button>`;
     const on=(c,f)=>{const i=el.querySelector('.k-'+c);i.addEventListener('input',()=>f(+i.value));f(+i.value)};
     const T=(p,v)=>p.setTargetAtTime(v,ctx.currentTime,.01);
     on('trim',v=>T(this.trim.gain,v/100));on('high',v=>T(this.high.gain,v));on('mid',v=>T(this.mid.gain,v));on('low',v=>T(this.low.gain,v));
     on('filter',v=>{const f=this.filt;if(Math.abs(v)<3){f.type='allpass';return}if(v<0){f.type='lowpass';f.frequency.value=20000*Math.pow(.006,-v/100)}else{f.type='highpass';f.frequency.value=20*Math.pow(400,v/100)}f.Q.value=4});
     on('vol',v=>T(this.fader.gain,Math.pow(v/100,1.6)));
     this.vu=el.querySelector('.vu i');
+    this.pflBtn=el.querySelector('.pfl');this.pflBtn.onclick=()=>this.setPfl(!this.pflOn);
+  }
+  setPfl(on){
+    this.pflOn=on;this.pflBtn.classList.toggle('on',on);this.pflG.gain.setTargetAtTime(on?1:0,ctx.currentTime,.01);
+    if(on&&hpRouting.mode==='off')toast('Elige un modo de auriculares en «Salidas de audio»');
   }
   fillFxSelect(){const s=this.ui.fxSel,cur=s.value;s.innerHTML=fxLib.map((f,i)=>`<option value="${i}">${esc(f.name)}</option>`).join('');if(cur!==''&&fxLib[cur])s.value=cur;else if(fxLib.length&&!this.fx)this.setFx(0)}
   setFx(i){const def=fxLib[i];if(!def)return;if(this.fx){try{this.fxIn.disconnect(this.fx.input)}catch(e){}this.fx.stop()}
@@ -698,6 +746,69 @@ $('[data-ctl="lib.up"]').onclick=()=>{selIdx=Math.max(0,selIdx-1);renderLib();sc
 $('[data-ctl="lib.down"]').onclick=()=>{selIdx++;renderLib();scrollSel()};
 function scrollSel(){requestAnimationFrame(()=>$('#libBody tr.sel')?.scrollIntoView({block:'nearest'}))}
 
+/* ================= AURICULARES / SALIDAS ================= */
+const hpRouting={mode:'off',nodes:[],el:null,stream:null};
+function applyHpMix(){const x=$('#hpMix').value/100,t=ctx.currentTime;hpCue.gain.setTargetAtTime(Math.cos(x*Math.PI/2),t,.01);hpMst.gain.setTargetAtTime(Math.sin(x*Math.PI/2),t,.01)}
+$('#hpMix').oninput=applyHpMix;applyHpMix();
+$('#hpVol').oninput=e=>hpOut.gain.setTargetAtTime(Math.pow(e.target.value/100,1.6),ctx.currentTime,.01);$('#hpVol').dispatchEvent(new Event('input'));
+const canSinkCtx=typeof ctx.setSinkId==='function',canSinkEl=typeof HTMLMediaElement!=='undefined'&&'setSinkId' in HTMLMediaElement.prototype;
+function outStatus(m){$('#outStatus').textContent=m}
+async function listDevices(){
+  let devs=[];try{devs=(await navigator.mediaDevices.enumerateDevices()).filter(d=>d.kind==='audiooutput')}catch(e){}
+  const opts=devs.map((d,i)=>`<option value="${esc(d.deviceId)}">${esc(d.label||(d.deviceId==='default'?'Predeterminada del sistema':'Salida '+(i+1)))}</option>`).join('')||'<option value="">Predeterminada del sistema</option>';
+  for(const id of['#mainDev','#hpDev']){const s=$(id),cur=s.value;s.innerHTML=opts;if([...s.options].some(o=>o.value===cur))s.value=cur}
+  if(!$('#hpDev').dataset.touched&&devs.length>1){const alt=devs.find(d=>d.deviceId!=='default'&&d.deviceId!=='communications'&&d.deviceId!==$('#mainDev').value);if(alt)$('#hpDev').value=alt.deviceId}
+  return devs;
+}
+function teardownHp(){
+  try{mainOut.disconnect()}catch(e){}try{hpOut.disconnect()}catch(e){}hpOut.connect(hpAn);
+  hpRouting.nodes.forEach(n=>{try{n.disconnect()}catch(e){}});hpRouting.nodes=[];
+  if(hpRouting.el){hpRouting.el.pause();hpRouting.el.srcObject=null;hpRouting.el=null}
+}
+async function setHpMode(mode){
+  resume();teardownHp();const dst=ctx.destination;let msg='';
+  const N=n=>{hpRouting.nodes.push(n);return n};
+  try{
+    if(canSinkCtx){const want=$('#mainDev').value,target=(!want||want==='default')?'':want;if((typeof ctx.sinkId==='string'?ctx.sinkId:'')!==target)await ctx.setSinkId(target)}
+  }catch(e){msg+='No se pudo cambiar la salida master ('+e.message+'). '}
+  if(mode==='ch34'&&dst.maxChannelCount<4){msg+=`La salida master solo tiene ${dst.maxChannelCount} canales: elige tu controlador de 4 salidas como «Salida master» o usa otro modo. `;mode='off';$('#hpMode').value='off'}
+  if(mode==='device'&&!canSinkEl){msg+='Este navegador no permite elegir otra salida (usa Chrome o Edge). ';mode='off';$('#hpMode').value='off'}
+  if(mode==='off'){dst.channelCount=Math.min(2,dst.maxChannelCount);dst.channelInterpretation='speakers';mainOut.connect(dst);msg+=msg?'':'Solo master. La pre-escucha no suena.'}
+  else if(mode==='ch34'){
+    dst.channelCount=4;dst.channelInterpretation='discrete';
+    const m=N(ctx.createChannelMerger(4)),sm=N(ctx.createChannelSplitter(2)),sh=N(ctx.createChannelSplitter(2));
+    mainOut.connect(sm);hpOut.connect(sh);sm.connect(m,0,0);sm.connect(m,1,1);sh.connect(m,0,2);sh.connect(m,1,3);m.connect(dst);
+    msg+='Master por las salidas 1-2 y auriculares por las salidas 3-4 del mismo dispositivo.';
+  }
+  else if(mode==='split'){
+    dst.channelCount=2;dst.channelInterpretation='speakers';
+    const mono=()=>{const g=N(ctx.createGain());g.channelCount=1;g.channelCountMode='explicit';g.channelInterpretation='speakers';return g};
+    const m=N(ctx.createChannelMerger(2)),cm=mono(),mm=mono();hpOut.connect(cm);mainOut.connect(mm);cm.connect(m,0,0);mm.connect(m,0,1);m.connect(dst);
+    msg+='Izquierdo = auriculares (mono), derecho = master (mono). Usa un cable divisor estéreo a 2 mono.';
+  }
+  else if(mode==='device'){
+    dst.channelCount=2;dst.channelInterpretation='speakers';mainOut.connect(dst);
+    const sd=N(ctx.createMediaStreamDestination());hpOut.connect(sd);
+    const el=new Audio();el.srcObject=sd.stream;hpRouting.el=el;
+    const hpId=$('#hpDev').value||'';
+    try{await el.setSinkId(hpId==='default'?'':hpId);await el.play();
+      msg+=(hpId===($('#mainDev').value||'')?'⚠️ Auriculares y master van al mismo dispositivo: elige otra salida para los auriculares. ':'')+'Auriculares por un dispositivo aparte (tiene unos ms de retardo extra; para scratch es mejor un controlador de 4 salidas).'}
+    catch(e){msg+='No se pudo abrir la salida de auriculares: '+e.message}
+  }
+  hpRouting.mode=mode;
+  $('#hpModeShort').textContent={off:'(sin configurar)',ch34:'(salidas 3-4)',device:'(dispositivo aparte)',split:'(split mono)'}[mode];
+  outStatus(msg);localStorage.setItem('fusiondj.out',JSON.stringify({mode,main:$('#mainDev').value,hp:$('#hpDev').value}));
+}
+$('#hpMode').onchange=e=>setHpMode(e.target.value);
+$('#mainDev').onchange=()=>setHpMode(hpRouting.mode==='off'?$('#hpMode').value:hpRouting.mode);
+$('#hpDev').onchange=()=>{$('#hpDev').dataset.touched=1;if(hpRouting.mode==='device')setHpMode('device')};
+$('#devRefresh').onclick=listDevices;
+$('#devNames').onclick=async()=>{try{const st=await navigator.mediaDevices.getUserMedia({audio:true});st.getTracks().forEach(t=>t.stop());await listDevices();toast('Nombres de dispositivos actualizados')}catch(e){toast('Sin permiso: se muestran nombres genéricos')}};
+navigator.mediaDevices?.addEventListener?.('devicechange',listDevices);
+(async()=>{await listDevices();try{const sv=JSON.parse(localStorage.getItem('fusiondj.out')||'null');if(sv){if(sv.main)$('#mainDev').value=sv.main;if(sv.hp){$('#hpDev').value=sv.hp;$('#hpDev').dataset.touched=1}$('#hpMode').value=sv.mode;
+  if(sv.mode!=='off'){outStatus('Configuración guardada: haz clic en cualquier parte para activar las salidas.');const go=()=>{document.removeEventListener('pointerdown',go,true);setHpMode(sv.mode)};document.addEventListener('pointerdown',go,true)}}}catch(e){}})();
+(function hpMeter(){const a=new Float32Array(hpAn.fftSize);hpAn.getFloatTimeDomainData(a);let pk=0;for(const v of a)if(Math.abs(v)>pk)pk=Math.abs(v);hpMeter.l=Math.max(pk,(hpMeter.l||0)*.9);$('#hpVu').style.width=clamp(hpMeter.l*100,0,100)+'%';requestAnimationFrame(hpMeter)})();
+
 /* ================= RECORDING ================= */
 let rec=null,recDest=null;
 $('#recBtn').onclick=()=>{
@@ -713,7 +824,7 @@ $('#recBtn').onclick=()=>{
 /* ================= KEYBOARD ================= */
 document.addEventListener('keydown',e=>{
   if(e.target.matches('input[type=text],input[type=url]')||e.repeat)return;const k=e.key.toLowerCase(),[A,B]=decks;
-  const act={q:()=>A.toggle(),p:()=>B.toggle(),w:()=>A.cue(),o:()=>B.cue(),z:()=>A.sync(),m:()=>B.sync(),
+  const act={a:()=>A.setPfl(!A.pflOn),l:()=>B.setPfl(!B.pflOn),q:()=>A.toggle(),p:()=>B.toggle(),w:()=>A.cue(),o:()=>B.cue(),z:()=>A.sync(),m:()=>B.sync(),
     '1':()=>A.hotcue(0,e.shiftKey),'2':()=>A.hotcue(1,e.shiftKey),'3':()=>A.hotcue(2,e.shiftKey),'4':()=>A.hotcue(3,e.shiftKey),
     '7':()=>B.hotcue(0,e.shiftKey),'8':()=>B.hotcue(1,e.shiftKey),'9':()=>B.hotcue(2,e.shiftKey),'0':()=>B.hotcue(3,e.shiftKey),
     arrowleft:()=>{$('#xf').value=+$('#xf').value-5;applyXf()},arrowright:()=>{$('#xf').value=+$('#xf').value+5;applyXf()}}[k];
