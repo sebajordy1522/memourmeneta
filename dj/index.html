@@ -126,6 +126,7 @@ kbd{background:#232b3c;border-radius:3px;padding:0 4px;font-size:11px}
   <button id="mapExport" class="adv">Exportar mapeo</button>
   <button id="mapImportBtn" class="adv">Importar mapeo</button><input type="file" id="mapImport" accept=".json" hidden>
   <button id="mapClear" class="adv">Borrar mapeo</button>
+  <select id="ctrlSel" style="width:auto;max-width:230px" title="Mapeo listo para tu controlador. «Automático» lo reconoce por su nombre."></select>
   <label class="pill" title="Pide confirmación antes de cargar un tema en un deck que está sonando"><input type="checkbox" id="protect" checked> 🛡️ Proteger deck en vivo</label>
   <label class="pill" title="Oculta los controles avanzados"><input type="checkbox" id="simpleMode"> Modo sencillo</label>
   <button id="guideBtn">❓ Guía</button>
@@ -246,9 +247,11 @@ kbd{background:#232b3c;border-radius:3px;padding:0 4px;font-size:11px}
     <span class="muted" id="fxCount"></span>
   </div>
   <div class="muted" id="fxPacks"></div>
+  <div class="muted" id="ctrlInfo"></div>
   <div class="log" id="midiLog"></div>
   <details><summary>Ayuda y atajos</summary><div class="help">
     <p><b>MIDI:</b> pulsa «Conectar MIDI». Se conectan <i>todos</i> los controladores a la vez (Chrome/Edge/Opera).</p>
+    <p><b>Mapeos listos:</b> Pioneer DDJ-400, DDJ-FLX4 y DDJ-SB3 · Numark Mixtrack Pro 3, Mixtrack Platinum FX y Party Mix · Hercules DJControl Inpulse 200, 300 y 500 · Denon DJ MC7000. Con «🎛️ Automático» se reconocen solos al conectarlos. Lo que asignes con MIDI Learn tiene prioridad sobre el mapeo listo.</p>
     <p><b>MIDI Learn:</b> activa «MIDI Learn», haz clic en cualquier control con borde punteado y mueve el knob/botón del controlador. Repite. Vuelve a pulsar «MIDI Learn» para salir. El mapeo se guarda solo y se puede exportar para compartir.</p>
     <p><b>Jog:</b> mapea un CC relativo (valores 1–63 adelante, 65–127 atrás) o usa la rueda del ratón sobre el jog.</p>
     <p><b>Hot cues:</b> clic = crear/saltar · Mayús+clic = borrar.</p>
@@ -275,12 +278,13 @@ kbd{background:#232b3c;border-radius:3px;padding:0 4px;font-size:11px}
     <li><b>Carga un tema</b> en el deck A o B con los botones <b>A</b>/<b>B</b> de la biblioteca y pulsa <b>▶ PLAY</b>.</li>
     <li>Mira <b>«¿Qué pongo ahora?»</b>: te sugiere el siguiente tema que encaja.</li>
     <li>Pulsa <b>SYNC</b> para igualar el tempo y mueve el <b>crossfader</b> para pasar de un tema al otro.</li>
-    <li>¿Tienes controlador? <b>Conectar MIDI</b> → <b>MIDI Learn</b>. ¿Auriculares? Elige el modo en <b>Salidas de audio</b>.</li>
+    <li>¿Tienes controlador? Pulsa <b>Conectar MIDI</b>: los más populares (Pioneer, Numark, Hercules, Denon) se reconocen solos. Para otros, usa <b>MIDI Learn</b>. ¿Auriculares? Elige el modo en <b>Salidas de audio</b>.</li>
   </ol>
   <div class="bt"><label class="muted"><input type="checkbox" id="wSimple"> Empezar en modo sencillo</label><span class="grow"></span><button id="wClose" class="primary">¡Empezar!</button></div>
 </div></div>
 <div id="toast"></div>
 
+<script src="controladores.js"></script>
 <script>
 'use strict';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
@@ -1044,14 +1048,32 @@ fetch('fx-packs/ejemplo.json').then(r=>r.ok?r.json():null).then(async p=>{if(p){
 let midi=null,learning=false,learnTarget=null;
 let maps=JSON.parse(localStorage.getItem('fusiondj.midi')||'{}');
 const saveMaps=()=>{localStorage.setItem('fusiondj.midi',JSON.stringify(maps));markMapped()};
-function markMapped(){const ctls=new Set(Object.values(maps));$$('[data-ctl]').forEach(e=>e.classList.toggle('mapped',ctls.has(e.dataset.ctl)))}
+/* mapeos listos (controladores.js): se eligen por el nombre del puerto; lo aprendido con MIDI Learn manda */
+const PERFILES=Array.isArray(window.CONTROLADORES)?window.CONTROLADORES:[];
+let ctrlPref=localStorage.getItem('fusiondj.ctrl')||'auto';let devProf={};const ctrlSeen=new Set();
+function profileFor(name){
+  if(ctrlPref==='off')return null;if(ctrlPref!=='auto')return PERFILES.find(p=>p.id===ctrlPref)||null;
+  return PERFILES.find(p=>{try{return new RegExp(p.match,'i').test(name)}catch(e){return false}})||null}
+function lookupCtl(dev,sub){const u=maps[`${dev}|${sub}`];if(u)return u;const p=devProf[dev];return p?p.map[sub]:undefined}
+function activeMaps(){const all=Object.entries(maps);for(const[dev,p]of Object.entries(devProf))if(p)for(const[sub,c]of Object.entries(p.map)){const k=`${dev}|${sub}`;if(!maps[k])all.push([k,c])}return all}
+function markMapped(){const ctls=new Set(activeMaps().map(([,c])=>c.split('|')[0]));$$('[data-ctl]').forEach(e=>e.classList.toggle('mapped',ctls.has(e.dataset.ctl)))}
+function ctrlInfo(){
+  const devs=Object.keys(devProf),el=$('#ctrlInfo');if(!el)return;
+  if(!devs.length){el.textContent=`🎛️ Mapeos listos para ${PERFILES.length} controladores. Conéctalo y pulsa «Conectar MIDI».`;return}
+  el.innerHTML=devs.map(d=>{const p=devProf[d];return p?`🎛️ <b>${esc(d)}</b> → mapeo <b>${esc(p.name)}</b>. ${esc(p.tips||'')}`:`🎛️ <b>${esc(d)}</b>: sin mapeo listo. Usa «MIDI Learn».`}).join('<br>')}
+{const sel=$('#ctrlSel');sel.innerHTML=`<option value="auto">🎛️ Automático</option><option value="off">🎛️ Ninguno (solo MIDI Learn)</option>`+PERFILES.map(p=>`<option value="${esc(p.id)}">🎛️ ${esc(p.name)}</option>`).join('');
+  sel.value=PERFILES.some(p=>p.id===ctrlPref)||ctrlPref==='off'?ctrlPref:'auto';
+  sel.onchange=()=>{ctrlPref=sel.value;localStorage.setItem('fusiondj.ctrl',ctrlPref);ctrlSeen.clear();if(midi)hookInputs();else{markMapped();ctrlInfo()}}}
 function logMidi(s){const l=$('#midiLog');l.textContent=(s+'\n'+l.textContent).slice(0,1500)}
 $('#midiBtn').onclick=async()=>{
   if(!navigator.requestMIDIAccess)return toast('Este navegador no tiene Web MIDI. Usa Chrome, Edge u Opera.');
   try{midi=await navigator.requestMIDIAccess({sysex:false});midi.onstatechange=hookInputs;hookInputs()}catch(e){toast('Permiso MIDI denegado')}
 };
 function hookInputs(){
-  ledCache={};const names=[];midi.inputs.forEach(inp=>{inp.onmidimessage=e=>onMidi(e,inp);names.push(inp.name)});
+  ledCache={};const names=[];devProf={};
+  midi.inputs.forEach(inp=>{inp.onmidimessage=e=>onMidi(e,inp);names.push(inp.name);const p=profileFor(inp.name||'');devProf[inp.name]=p;
+    if(p&&!ctrlSeen.has(inp.name)){ctrlSeen.add(inp.name);toast(`🎛️ ${p.name}: mapeo listo cargado`)}});
+  markMapped();ctrlInfo();
   const s=$('#midiStatus');s.textContent=names.length?`MIDI: ${names.length} conectado${names.length>1?'s':''}`:'MIDI: ninguno detectado';s.title=names.join('\n');s.classList.toggle('ok',names.length>0);
   if(names.length)logMidi('Dispositivos: '+names.join(', '));
 }
@@ -1064,14 +1086,25 @@ function onMidi(e,inp){
   else return;
   const key=`${inp.name}|${kind}:${ch}:${num}`;
   if(learning&&learnTarget){if(kind==='note'&&!val)return;maps[key]=learnTarget.dataset.ctl;saveMaps();logMidi(`Asignado ${kind} ${num} (canal ${ch+1}, ${inp.name}) → ${learnTarget.dataset.ctl}`);learnTarget.classList.remove('target');learnTarget=null;return}
-  logMidi(`${inp.name}: ${kind} ch${ch+1} #${num} = ${kind==='pb'?val.toFixed(3):d2}${maps[key]?' → '+maps[key]:''}`);
-  const ctl=maps[key];if(ctl)applyCtl(ctl,val,kind,d2,key);
+  const ctl=lookupCtl(inp.name,`${kind}:${ch}:${num}`);
+  logMidi(`${inp.name}: ${kind} ch${ch+1} #${num} = ${kind==='pb'?val.toFixed(3):d2}${ctl?' → '+ctl:''}`);
+  if(ctl)applyCtl(ctl,val,kind,d2,key);
 }
-function applyCtl(ctl,val,kind,raw,key){
+function applyCtl(full,val,kind,raw,key){
+  const[ctl,mod='']=full.split('|');
+  // encoders relativos: «complemento a dos» (1…63 adelante, 127…65 atrás) o centrados en 64 (|c64)
+  const rel=()=>mod==='c64'?raw-64:(raw<64?raw:raw-128);
+  if(ctl==='lib.scroll'){if(kind!=='cc')return;const r=rel();if(!r)return;const b=document.querySelector(`[data-ctl="lib.${r>0?'down':'up'}"]`);for(let i=0;i<Math.min(8,Math.abs(r));i++)b.click();return}
   const el=document.querySelector(`[data-ctl="${CSS.escape(ctl)}"]`);if(!el)return;
-  if(el.dataset.kind==='jog'){const d=decks.find(x=>x.id===ctl[0]);if(kind==='cc'){const rel=raw<64?raw:raw-128;if(rel)d.nudge(Math.sign(rel))}else if(val)d.nudge(1);return}
-  if(el.tagName==='INPUT'&&el.type==='range'){const min=+el.min,max=+el.max;el.value=kind==='note'?(val?max:min):min+val*(max-min);el.dispatchEvent(new Event('input'));return}
+  if(mod==='inv')val=1-val;
+  if(el.dataset.kind==='jog'){const d=decks.find(x=>x.id===ctl[0]);if(kind==='cc'){const r=rel();if(r)d.nudge(Math.sign(r))}else if(val)d.nudge(1);return}
+  if(el.tagName==='INPUT'&&el.type==='range'){const min=+el.min,max=+el.max;let v;
+    if(kind==='note')v=val?max:min;
+    else if(min<0&&max>0&&min!==-max)v=val<.5?min*(1-val*2):(val-.5)*2*max; // EQ: el centro del knob = 0 dB
+    else v=min+val*(max-min);
+    el.value=v;el.dispatchEvent(new Event('input'));return}
   const was=prevVal[key]||0;prevVal[key]=val;
+  if(mod==='clr'){const m=ctl.match(/^([AB])\.hc(\d)$/);if(m&&val>=.5&&was<.5)decks.find(x=>x.id===m[1]).hotcue(+m[2]-1,true);return}
   if(el.hasAttribute('data-mom')){if(val>=.5&&was<.5)el.dispatchEvent(new Event('press'));else if(val<.5&&was>=.5)el.dispatchEvent(new Event('release'));return}
   if(val>=.5&&was<.5)el.click();
 }
@@ -1087,8 +1120,8 @@ function ledState(ctl){
 }
 function updateLeds(){
   if(!midi)return;const outs=[...midi.outputs.values()];if(!outs.length)return;
-  for(const[key,ctl]of Object.entries(maps)){
-    const st=ledState(ctl);if(st==null||ledCache[key]===st)continue;ledCache[key]=st;
+  for(const[key,full]of activeMaps()){
+    const[ctl,mod]=full.split('|');if(mod==='clr')continue;const st=ledState(ctl);if(st==null||ledCache[key]===st)continue;ledCache[key]=st;
     const i=key.lastIndexOf('|'),dev=key.slice(0,i),[kind,ch,num]=key.slice(i+1).split(':');
     const out=outs.find(o=>o.name===dev)||outs.find(o=>o.name&&(dev.includes(o.name)||o.name.includes(dev)));if(!out)continue;
     try{if(kind==='note')out.send([0x90|+ch,+num,st?127:0]);else if(kind==='cc')out.send([0xB0|+ch,+num,st?127:0])}catch(e){}
@@ -1103,7 +1136,7 @@ $('#mapExport').onclick=()=>{const a=document.createElement('a');a.href=URL.crea
 $('#mapImportBtn').onclick=()=>$('#mapImport').click();
 $('#mapImport').onchange=async e=>{try{const j=JSON.parse(await e.target.files[0].text());Object.assign(maps,j.mappings||j);saveMaps();toast('Mapeo importado')}catch(err){toast('Archivo de mapeo no válido')}e.target.value=''};
 $('#mapClear').onclick=()=>{if(confirm('¿Borrar todo el mapeo MIDI?')){maps={};saveMaps()}};
-markMapped();
+markMapped();ctrlInfo();
 /* acciones sin elemento visible propio */
 $('[data-ctl="lib.up"]').onclick=()=>{selIdx=Math.max(0,selIdx-1);renderLib();scrollSel()};
 $('[data-ctl="lib.down"]').onclick=()=>{selIdx++;renderLib();scrollSel()};
