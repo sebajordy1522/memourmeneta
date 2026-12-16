@@ -73,6 +73,7 @@ jobs:
         shell: bash
         env: { FUSION_SIN_ACTUALIZAR: '1', ELECTRON_ENABLE_LOGGING: '1' }
         run: |
+          set +e
           APP=$(ls -d mac/*.app | head -1)   # la de Intel: el runner es Intel
           "$APP/Contents/MacOS/"* > salida.log 2>&1 & PID=$!
           sleep 25

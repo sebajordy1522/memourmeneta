@@ -1,6 +1,6 @@
 {
   "name": "fusiondj",
-  "productName": "FusiónDJ",
+  "productName": "FusionDJ",
   "version": "1.0.0",
   "description": "FusiónDJ como aplicación de escritorio (Windows, macOS y Linux)",
   "main": "main.js",
@@ -19,7 +19,7 @@
   },
   "build": {
     "appId": "cl.fusiondj.app",
-    "productName": "FusiónDJ",
+    "productName": "FusionDJ",
     "files": [
       "main.js",
       "package.json"

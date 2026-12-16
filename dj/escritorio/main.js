@@ -18,6 +18,9 @@ const NI = 0x17cc; // Native Instruments (Traktor Kontrol)
 
 const BRIDGE_PORT = 47800;
 
+// El nombre interno es «FusionDJ» (sin tilde): con «ó» Electron se cierra al arrancar en Mac.
+// En Windows y Linux los datos siguen en la carpeta «FusiónDJ» de siempre (biblioteca, mapeos, ajustes).
+if (process.platform !== 'darwin') app.setPath('userData', path.join(app.getPath('appData'), 'FusiónDJ'));
 app.commandLine.appendSwitch('autoplay-policy', 'no-user-gesture-required');
 // una sola copia de la app abierta
 if (!app.requestSingleInstanceLock()) app.quit();
