@@ -19,26 +19,46 @@ class FusionDVS extends AudioWorkletProcessor{
     this.peak=.01;this.ph=0;this.prev=false;this.acc=0;this.sq=0;this.n=0;this.okN=0;this.dv=0;
     this.zs=[1,1];this.setDefs(p.defs||[]);
     this.port.onmessage=e=>{const d=e.data||{};if(d.pair!=null)this.pair=d.pair;if(d.defs)this.setDefs(d.defs)}}
-  // estado por formato × 2 conexiones (cables normales o cruzados)
-  setDefs(defs){this.defs=defs.map(d=>({bits:d.bits,taps:d.taps>>>0,flags:d.flags|0,mask:d.bits>=32?0xffffffff:((1<<d.bits)>>>0)-1}));const n=2*this.defs.length;
-    this.bs=new Uint32Array(n);this.tc=new Uint32Array(n);this.valid=new Int32Array(n);this.ref=new Float64Array(n);this.ago=new Float64Array(n)}
+  // estado por formato: 2 conexiones (cables normales o cruzados); el Traktor MK2 además lee los dos semiciclos por
+  // separado y con las dos polaridades (8 lectores). Cada estado guarda la ventana de bits en 4 palabras de 32 bits
+  // (hasta 110 bits para el MK2).
+  setDefs(defs){let n=0;this.defs=defs.map(d=>{const mk2=!!(d.flags&8),o={bits:d.bits,flags:d.flags|0,mk2,base:n,nv:mk2?8:2};n+=o.nv;
+      if(mk2){o.t=Uint32Array.from(d.taps);o.t[0]|=1;o.r=new Uint32Array(4);   // taps hacia delante (con el bit 0) y hacia atrás
+        for(let w=0;w<4;w++)o.r[w]=(d.taps[w]>>>1)|(w<3?(d.taps[w+1]&1)<<31:0);o.r[3]=(o.r[3]&0x1fff)|(1<<13)}
+      else{o.taps=d.taps>>>0;o.mask=d.bits>=32?0xffffffff:((1<<d.bits)>>>0)-1}
+      return o});
+    this.bs=new Uint32Array(4*n);this.tc=new Uint32Array(4*n);this.valid=new Int32Array(n);this.ref=new Float64Array(n);this.ago=new Float64Array(n);this.who=new Int32Array(n)}
   fwd(c,d){return((c>>>1)|(par(c&(d.taps|1))<<(d.bits-1)))>>>0}
   rev(c,d){return(((c<<1)&d.mask)|par(c&((d.taps>>>1)|(1<<(d.bits-1)))))>>>0}
+  // secuencias de 110 bits: x[o..o+3] = bits 0-31, 32-63, 64-95 y 96-109
+  par4(x,o,t){return par((x[o]&t[0])^(x[o+1]&t[1])^(x[o+2]&t[2])^(x[o+3]&t[3]))}
+  shr(x,o,b){x[o]=(x[o]>>>1)|(x[o+1]<<31);x[o+1]=(x[o+1]>>>1)|(x[o+2]<<31);x[o+2]=(x[o+2]>>>1)|(x[o+3]<<31);x[o+3]=(x[o+3]>>>1)|(b<<13)}
+  shl(x,o,b){x[o+3]=((x[o+3]<<1)|(x[o+2]>>>31))&0x3fff;x[o+2]=(x[o+2]<<1)|(x[o+1]>>>31);x[o+1]=(x[o+1]<<1)|(x[o]>>>31);x[o]=(x[o]<<1)|b}
+  step(i,d,fw,b){
+    if(!d.mk2){const o=4*i;
+      if(fw){this.tc[o]=this.fwd(this.tc[o],d);this.bs[o]=((this.bs[o]>>>1)|(b<<(d.bits-1)))>>>0}
+      else{this.tc[o]=this.rev(this.tc[o],d);this.bs[o]=(((this.bs[o]<<1)&d.mask)|b)>>>0}
+      if(this.tc[o]===this.bs[o])this.valid[i]++;else{this.tc[o]=this.bs[o];this.valid[i]=0}return}
+    const o=4*i,T=this.tc,B=this.bs;
+    if(fw){this.shr(T,o,this.par4(T,o,d.t));this.shr(B,o,b)}else{this.shl(T,o,this.par4(T,o,d.r));this.shl(B,o,b)}
+    if(T[o]===B[o]&&T[o+1]===B[o+1]&&T[o+2]===B[o+2]&&T[o+3]===B[o+3])this.valid[i]++;
+    else{T[o]=B[o];T[o+1]=B[o+1];T[o+2]=B[o+2];T[o+3]=B[o+3];this.valid[i]=0}}
   // el canal p (0 = izq., 1 = der.) está en su pico (el otro acaba de cruzar el cero) con valor pv
   reading(p,pv){
     const m=Math.abs(pv);
     for(let j=0;j<this.defs.length;j++){const d=this.defs[j];
       for(let v=0;v<2;v++){
-        // canal principal: el derecho (el izquierdo con SWITCH_PRIMARY); con los cables cruzados, el otro
+        // canal con los bits: el derecho (el izquierdo con el flag 2); con los cables cruzados, el otro
         const left=((d.flags&2)?1:0)^v;if((left?0:1)!==p)continue;
-        // adelante = la fase (secundario sobre principal) avanza; al revés con SWITCH_PHASE
+        // adelante = la fase (secundario sobre principal) avanza; al revés con el flag 1
         const fw=((left?-this.dv:this.dv)>0)!==!!(d.flags&1);
-        // el bit se lee en el pico positivo (negativo con SWITCH_POLARITY, solo hacia delante)
+        if(d.mk2){
+          // MK2: cada semiciclo (arriba/abajo) es una lectura aparte; se prueban las dos polaridades del bit
+          const st=pv>0?0:1,i0=d.base+v*4+st*2,b=m>this.ref[i0]?1:0;this.ref[i0]+=(m-this.ref[i0])/48;
+          for(let q=0;q<2;q++){this.ago[i0+q]=0;this.who[i0+q]=v;this.step(i0+q,d,fw,b^q)}continue}
+        // el bit se lee en el pico positivo (negativo con el flag 4, solo hacia delante)
         if((pv>0)!==!((d.flags&4)&&fw))continue;
-        const i=j*2+v,b=m>this.ref[i]?1:0;this.ref[i]+=(m-this.ref[i])/48;this.ago[i]=0;
-        if(fw){this.tc[i]=this.fwd(this.tc[i],d);this.bs[i]=((this.bs[i]>>>1)|(b<<(d.bits-1)))>>>0}
-        else{this.tc[i]=this.rev(this.tc[i],d);this.bs[i]=(((this.bs[i]<<1)&d.mask)|b)>>>0}
-        if(this.tc[i]===this.bs[i])this.valid[i]++;else{this.tc[i]=this.bs[i];this.valid[i]=0}}}
+        const i=d.base+v,b=m>this.ref[i]?1:0;this.ref[i]+=(m-this.ref[i])/48;this.ago[i]=0;this.who[i]=v;this.step(i,d,fw,b)}}
   }
   process(inputs){
     const inp=inputs[0]||[],L=inp[2*this.pair],R=inp[2*this.pair+1];
@@ -62,8 +82,9 @@ class FusionDVS extends AudioWorkletProcessor{
       if(abs){
         // candidatos: cada formato/conexión con 24 bits válidos seguidos o más (Traktor A y B comparten secuencia,
         // así que puede haber dos: el hilo principal se queda con el que está en su tabla)
-        let c=null;for(let i=0;i<this.valid.length;i++)if(this.valid[i]>=24){const j=i>>1,d=this.defs[j],left=((d.flags&2)?1:0)^(i&1);
-          (c||(c=[])).push({abs:this.bs[i],def:j,k:(left?-1:1)*((d.flags&1)?-1:1),valid:this.valid[i],ago:this.ago[i]})}
+        let c=null;for(let j=0;j<this.defs.length;j++){const d=this.defs[j];for(let i=d.base;i<d.base+d.nv;i++)if(this.valid[i]>=24){
+          const left=((d.flags&2)?1:0)^this.who[i];
+          (c||(c=[])).push({abs:this.bs[4*i],abs2:this.bs[4*i+1],def:j,k:(left?-1:1)*((d.flags&1)?-1:1),valid:this.valid[i],ago:this.ago[i]})}}
         if(c)m.cand=c}
       this.port.postMessage(m);this.acc=0;this.sq=0;this.n=0;this.okN=0}
     return true}
@@ -71,7 +92,10 @@ class FusionDVS extends AudioWorkletProcessor{
 registerProcessor('fusion-dvs',FusionDVS);`;
 
 /* formatos de vinilo/CD de control (bits, semilla, taps, ciclos totales, ciclos por segundo a 33⅓ y disposición:
-   flags 1 = fase invertida, 2 = bits en el canal izquierdo, 4 = bits en el semiciclo negativo) */
+   flags 1 = fase invertida, 2 = bits en el canal izquierdo, 4 = bits en el semiciclo negativo, 8 = Traktor MK2: secuencia de
+   110 bits en el canal secundario, leída en los dos semiciclos; semilla y taps en palabras de 32 bits, de la menos significativa) */
+// número de 128 bits (alto, bajo) → 4 palabras de 32 bits, de la menos significativa
+function w128(hi,lo){const v=(hi<<64n)|lo;return[0,1,2,3].map(k=>Number((v>>BigInt(32*k))&0xffffffffn))}
 const DEFS={
   serato_2a:{bits:20,seed:0x59017,taps:0x361e4,length:712000,res:1000,flags:0},
   serato_2b:{bits:20,seed:0x8f3c6,taps:0x4f0d8,length:922000,res:1000,flags:0},
@@ -83,11 +107,15 @@ const DEFS={
   mixvibes:{bits:20,seed:0x22c90,taps:0x00008,length:950000,res:1300,flags:1},
   algoriddim_a:{bits:20,seed:0x1ba77,taps:0x1a0f1b,length:600000,res:1000,flags:0},
   algoriddim_b:{bits:20,seed:0xe4606,taps:0x1f1e7b,length:900000,res:1000,flags:0},
+  traktor_mk2_a:{bits:110,seed:w128(0xc6007c63en,0x3fc00c60f8c1f00n),taps:w128(0x400000000040n,0x0000010800000001n),length:1845000,res:2500,flags:11},
+  traktor_mk2_b:{bits:110,seed:w128(0x1ff9f00003n,0xe73ff00f9fe0c7c1n),taps:w128(0x400000000040n,0x0000010800000001n),length:2590000,res:2500,flags:11},
+  traktor_mk2_cd:{bits:110,seed:w128(0x7ce73n,0xe0e0fff1fc1cf8c1n),taps:w128(0x400000000000n,0x1000010800000001n),length:4500000,res:3000,flags:11},
 };
 const TC={
   serato:{name:'Serato CV02.5 / CD (1 kHz)',f:1000,defs:['serato_2a','serato_2b','serato_cd']},
   traktor:{name:'Traktor Scratch (2 kHz)',f:2000,defs:['traktor_a','traktor_b']},
-  traktormk2:{name:'Traktor MK2 (2,5 kHz) · solo relativo',f:2500,defs:[]},
+  traktormk2:{name:'Traktor Scratch MK2 (2,5 kHz)',f:2500,defs:['traktor_mk2_a','traktor_mk2_b']},
+  traktormk2cd:{name:'Traktor Scratch MK2 CD (3 kHz)',f:3000,defs:['traktor_mk2_cd']},
   pioneer:{name:'Pioneer rekordbox DVS (1 kHz)',f:1000,defs:['pioneer_a','pioneer_b']},
   mixvibes:{name:'MixVibes (1,3 kHz)',f:1300,defs:['mixvibes']},
   algoriddim:{name:'Algoriddim djay (1 kHz)',f:1000,defs:['algoriddim_a','algoriddim_b']},
@@ -97,6 +125,19 @@ const fwd=(c,d)=>((c>>>1)|(parity(c&(d.taps|1))<<(d.bits-1)))>>>0;
 const tables={};
 // tabla «ventana de bits → ciclo» (se crea la primera vez: 4 MB para Serato, 32 MB para Traktor)
 function lookup(name){if(tables[name])return tables[name];const d=DEFS[name],t=new Int32Array(1<<d.bits).fill(-1);let c=d.seed>>>0;for(let n=0;n<d.length;n++){t[c]=n;c=fwd(c,d)}return tables[name]=t}
+// Traktor MK2: 110 bits no caben en una tabla directa → tabla hash por las palabras 0 y 1 de la ventana
+// (64 bits: únicos en todo el disco). 12 bytes por ciclo: ~50 MB por cara de vinilo, ~100 MB el CD.
+const fwd110=(x,t)=>{const l=parity((x[0]&t[0])^(x[1]&t[1])^(x[2]&t[2])^(x[3]&t[3]));
+  x[0]=(x[0]>>>1)|(x[1]<<31);x[1]=(x[1]>>>1)|(x[2]<<31);x[2]=(x[2]>>>1)|(x[3]<<31);x[3]=(x[3]>>>1)|(l<<13);return x};
+const hash64=(a,b,bits)=>Math.imul(a^Math.imul(b,0x9e3779b1)^(b>>>15),0x85ebca77)>>>(32-bits);
+function lookupMk2(name){if(tables[name])return tables[name];const d=DEFS[name];let hb=1;while((1<<hb)<d.length*1.6)hb++;
+  const N=1<<hb,k0=new Uint32Array(N),k1=new Uint32Array(N),ix=new Int32Array(N).fill(-1),t=Uint32Array.from(d.taps);t[0]|=1;
+  const x=Uint32Array.from(d.seed);x[3]&=0x3fff;
+  for(let n=0;n<d.length;n++){let h=hash64(x[0],x[1],hb);while(ix[h]>=0)h=(h+1)&(N-1);k0[h]=x[0];k1[h]=x[1];ix[h]=n;fwd110(x,t)}
+  const get=(a,b)=>{a>>>=0;b>>>=0;let h=hash64(a,b,hb);while(ix[h]>=0){if(k0[h]===a&&k1[h]===b)return ix[h];h=(h+1)&(N-1)}return-1};
+  return tables[name]={get}}
+const prep=name=>DEFS[name].flags&8?lookupMk2(name):lookup(name);
+const findIdx=(name,k)=>DEFS[name].flags&8?lookupMk2(name).get(k.abs,k.abs2):lookup(name)[k.abs];
 
 const store=k=>{try{return JSON.parse(localStorage.getItem('fusiondj.dvs')||'{}')[k]||{}}catch(e){return{}}};
 const save=()=>{try{const o={};for(const id in cfg){const c=cfg[id];o[id]={dev:c.dev,pair:c.pair,tc:c.tc,rpm:c.rpm,sign:c.sign,mode:c.mode}}localStorage.setItem('fusiondj.dvs',JSON.stringify(o))}catch(e){}};
@@ -116,7 +157,7 @@ function onBlock(c,m){
   if(absOn(c)&&m.cand){const names=TC[c.tc].defs;
     // primero el lado que ya se estaba leyendo
     const cs=m.cand.slice().sort((x,y)=>(names[y.def]===c.side)-(names[x.def]===c.side)||y.valid-x.valid);
-    for(const k of cs){const name=names[k.def],idx=lookup(name)[k.abs];if(idx<0)continue;
+    for(const k of cs){const name=names[k.def],idx=findIdx(name,k);if(idx<0)continue;
       c.sign=k.k;c.auto=false;pos=idx/(DEFS[name].res*rpmF(c))+(k.ago/ctx.sampleRate)*c.spd;c.abs=pos;c.absAt=performance.now();c.side=name;break}}
   const inst=c.sign*m.c/f0(c)/dt;
   // sin señal (aguja levantada o plato parado): parar en seco; si no, suavizar un poco (≈10 ms)
@@ -139,12 +180,12 @@ function attach(c,src,channels){
   const node=new AudioWorkletNode(ctx,'fusion-dvs',{numberOfInputs:1,numberOfOutputs:1,outputChannelCount:[1],channelCount:Math.max(2,channels||2),channelCountMode:'explicit',channelInterpretation:'discrete',processorOptions:{pair:c.pair,defs:defsFor(c)}});
   const mute=ctx.createGain();mute.gain.value=0;src.connect(node);node.connect(mute);mute.connect(ctx.destination);
   node.port.onmessage=e=>onBlock(c,e.data);c.node=node;c.mute=mute;c.src=src;
-  if(absOn(c))setTimeout(()=>TC[c.tc].defs.forEach(lookup),0);   // preparar las tablas sin frenar el arranque
+  if(absOn(c))setTimeout(()=>TC[c.tc].defs.forEach(prep),0);   // preparar las tablas sin frenar el arranque
 }
 function detachNode(c){if(c.node){try{c.src.disconnect(c.node);c.node.disconnect();c.mute.disconnect()}catch(e){}c.node.port.onmessage=null;c.node=null}
   const d=deckOf(c.id);if(d&&d.scr&&d.scr.dvs!=null){d.scr.dvs=null;d.scr.dvsAbs=false;d.scratchTouch(false)}c.spd=0;c.lvl=0;c.abs=null}
 function setMode(c,mode,quiet){c.mode=mode;save();if(c.node)c.node.port.postMessage({defs:defsFor(c)});c.abs=null;
-  const d=deckOf(c.id);if(d&&d.scr)d.scr.dvsAbs=absOn(c);if(absOn(c))setTimeout(()=>TC[c.tc].defs.forEach(lookup),0);
+  const d=deckOf(c.id);if(d&&d.scr)d.scr.dvsAbs=absOn(c);if(absOn(c))setTimeout(()=>TC[c.tc].defs.forEach(prep),0);
   const sel=document.querySelector(`#dvsRows .dvsrow[data-d="${c.id}"] .dvsMode`);if(sel)sel.value=mode;
   if(!quiet)toast(`DVS deck ${c.id}: modo ${absOn(c)?'absoluto (manda la aguja)':'relativo'}`)}
 // hot cues, loops o clic en la forma de onda en modo absoluto: pasar a relativo (como Serato)
@@ -210,5 +251,5 @@ if(navigator.mediaDevices&&navigator.mediaDevices.addEventListener)navigator.med
 const sb=$('#dvsScan');if(sb)sb.onclick=scan;
 rows();
 // para pruebas y para quien quiera conectar otra fuente (p. ej. un nodo de audio propio)
-window.FusionDVS={cfg,enable,TC,DEFS,lookup,fwd,setMode,toRelative,async attachNode(id,node,channels){await load();const c=cfg[id];c.on=true;attach(c,node,channels);ui()},detach(id){const c=cfg[id];detachNode(c);c.on=false;ui()}};
+window.FusionDVS={cfg,enable,TC,DEFS,lookup,lookupMk2,fwd,fwd110,setMode,toRelative,async attachNode(id,node,channels){await load();const c=cfg[id];c.on=true;attach(c,node,channels);ui()},detach(id){const c=cfg[id];detachNode(c);c.on=false;ui()}};
 })();

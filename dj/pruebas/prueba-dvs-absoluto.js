@@ -18,7 +18,9 @@ const near=(a,b,e)=>a!=null&&Math.abs(a-b)<e;
    // codificador con la disposición de cada formato (como en el disco real): principal = A·cos φ, secundario = sin φ
    // (−sin φ con fase invertida); el ciclo n del disco lleva el bit n en la amplitud del principal (1 → 1,0 · 0 → 0,72)
    window.__tc=(name,startCycle,cycles,o={})=>{const D=FusionDVS.DEFS[name],sr=ctx.sampleRate,res=D.res*(o.rpm45?1.35:1),n=Math.ceil(cycles/res*sr);
-     let c=D.seed>>>0;for(let k=0;k<startCycle;k++)c=FusionDVS.fwd(c,D);const bits=new Uint8Array(cycles+2);for(let k=0;k<bits.length;k++){bits[k]=c>>>(D.bits-1)&1;c=FusionDVS.fwd(c,D)}
+     const bits=new Uint8Array(cycles+2);
+     if(D.flags&8){const x=Uint32Array.from(D.seed),t=Uint32Array.from(D.taps);x[3]&=0x3fff;t[0]|=1;for(let k=0;k<startCycle;k++)FusionDVS.fwd110(x,t);for(let k=0;k<bits.length;k++){bits[k]=x[3]>>>13&1;FusionDVS.fwd110(x,t)}}   // MK2: 110 bits
+     else{let c=D.seed>>>0;for(let k=0;k<startCycle;k++)c=FusionDVS.fwd(c,D);for(let k=0;k<bits.length;k++){bits[k]=c>>>(D.bits-1)&1;c=FusionDVS.fwd(c,D)}}
      const buf=ctx.createBuffer(2,n,sr),left=!!(D.flags&2)!==!!o.swap,P=buf.getChannelData(left?0:1),S=buf.getChannelData(left?1:0),ps=D.flags&1?-1:1;
      for(let i=0;i<n;i++){const cy=i*res/sr,k=Math.floor(cy+.25),ph=2*Math.PI*cy,A=bits[k]?1:.72;P[i]=.5*A*Math.cos(ph);S[i]=.5*ps*Math.sin(ph);
        if(o.noise){P[i]+=(Math.random()*2-1)*o.noise+.03*Math.sin(2*Math.PI*50*i/sr);S[i]+=(Math.random()*2-1)*o.noise+.03*Math.sin(2*Math.PI*50*i/sr)}}
@@ -70,6 +72,16 @@ const near=(a,b,e)=>a!=null&&Math.abs(a-b)<e;
      const buf=__tc(name,start,9000,{swap:true});__play(buf,1);await new Promise(r=>setTimeout(r,1500));const o={pos:decks[0].position,side:c.side,spd:c.spd};__stop();return o},[tc,name,start]);
    const e=start/res+2.5;
    ok(`${tc==='pioneer'?'Pioneer rekordbox DVS':'MixVibes'} (cables cruzados): posición correcta (≈${e.toFixed(1)} s)`,near(r.pos,e,.15)&&r.side===name&&r.spd>.9,`${r.pos.toFixed(3)} s · ${r.side}`)}
+ // 9c) Traktor Scratch MK2: secuencia de 110 bits en el canal secundario (cara A, cara B con cables cruzados y CD a 3 kHz)
+ for(const[tc,name,start,res,swap]of[['traktormk2','traktor_mk2_a',60000,2500,false],['traktormk2','traktor_mk2_b',90000,2500,true],['traktormk2cd','traktor_mk2_cd',120000,3000,false]]){
+   const r=await ev(async([tc,name,start,swap])=>{const c=FusionDVS.cfg.A;c.tc=tc;c.rpm=33;FusionDVS.setMode(c,'abs',true);const t0=performance.now();FusionDVS.TC[tc].defs.forEach(n=>FusionDVS.lookupMk2(n));const tl=performance.now()-t0;
+     await FusionDVS.attachNode('A',__in,2);const buf=__tc(name,start,12000,{swap});__play(buf,1);await new Promise(r=>setTimeout(r,1500));const o={pos:decks[0].position,side:c.side,spd:c.spd,tl};__stop();return o},[tc,name,start,swap]);
+   const e=start/res+2.5;
+   ok(`Traktor MK2 ${name.slice(12).toUpperCase()}${swap?' (cables cruzados)':''}: posición correcta (≈${e.toFixed(1)} s)`,near(r.pos,e,.15)&&r.side===name&&r.spd>.9,`${r.pos.toFixed(3)} s · ${r.side} · tablas en ${r.tl.toFixed(0)} ms`)}
+ // MK2 hacia atrás
+ const mk2r=await ev(async()=>{const c=FusionDVS.cfg.A;c.tc='traktormk2';FusionDVS.setMode(c,'abs',true);await FusionDVS.attachNode('A',__in,2);
+   const rv=__tc('traktor_mk2_a',60000,12000,{reverse:true});__play(rv,1);const t=ctx.currentTime;await new Promise(r=>setTimeout(r,1500));const el=ctx.currentTime-t;const o={pos:decks[0].position,exp:60000/2500+12000/2500-1-el,spd:c.spd};__stop();return o});
+ ok('Traktor MK2 hacia atrás: sigue a la aguja',near(mk2r.pos,mk2r.exp,.1)&&mk2r.spd<-.9,`${mk2r.pos.toFixed(3)} s (esperado ${mk2r.exp.toFixed(3)})`);
  await ev(async()=>{const c=FusionDVS.cfg.A;c.tc='serato';FusionDVS.setMode(c,'abs',true);await FusionDVS.attachNode('A',__in,2)});
  // 10) relativo: la aguja no manda
  const r10=await ev(async()=>{const c=FusionDVS.cfg.A;FusionDVS.setMode(c,'rel',true);decks[0].seek(5);__play(__sa,0);await new Promise(r=>setTimeout(r,1000));return decks[0].position});
