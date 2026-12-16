@@ -55,7 +55,9 @@
       "extendInfo": {
         "NSMicrophoneUsageDescription": "FusiónDJ usa las entradas de audio para el DVS (vinilos con código de tiempo).",
         "NSBluetoothAlwaysUsageDescription": "Para controladores MIDI por Bluetooth."
-      }
+      },
+      "identity": "-",
+      "hardenedRuntime": false
     },
     "win": {
       "target": [

@@ -54,6 +54,17 @@ jobs:
         run: |
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then PUB=always; else PUB=never; fi
           npx electron-builder ${{ matrix.args }} --publish $PUB
+      - name: Comprobar la firma (Mac)
+        if: runner.os == 'macOS'
+        working-directory: dj/escritorio/dist
+        shell: bash
+        run: |
+          # Apple Silicon cierra al abrir una app sin firma válida: la firma ad-hoc tiene que verificarse entera.
+          APP=$(find . -maxdepth 2 -name '*.app' -path '*universal*' | head -1)
+          echo "App: $APP"
+          codesign --verify --deep --strict --verbose=2 "$APP"
+          codesign -dv "$APP" 2>&1 | grep -E 'Signature|flags|Format'
+          lipo -archs "$APP/Contents/MacOS/"*
       - uses: actions/upload-artifact@v4
         with:
           name: FusionDJ-instalador-${{ matrix.sistema }}
