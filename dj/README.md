@@ -34,7 +34,7 @@ El instalador de Windows se crea en Windows y el de macOS en un Mac (`npm run di
 **Efectos (los más usados por los DJ)**
 - Efectos de deck: **BRAKE**, **BACKSPIN**, **ECHO OUT**, **ROLL** ½ · ¼ · ⅛ y **CENSOR**. ROLL y CENSOR funcionan mientras mantienes pulsado y, al soltar, el tema sigue donde iba (modo *slip*).
 - 13 efectos incluidos: eco, ping-pong, reverb, flanger, phaser, filtro automático, *noise* (subida), chorus, vinilo lo-fi, bitcrusher, distorsión y gate. Se pueden añadir packs `.json` o reverbs `.wav` desde un archivo o una URL.
-- **Plugins VST3/AU de verdad (puente):** abre el programa **FusionDJ Puente VST** (carpeta `puente-vst/`, hecho con JUCE) y pulsa «🔌 Conectar puente» en «Packs de efectos». Tus plugins VST3 (y Audio Units en Mac) aparecen en el FX de los decks; «🎛️ Plugin» abre su ventana original. Añade unos 27 ms de latencia a ese deck mientras el efecto está activo, con el original y el procesado alineados. Funciona en el navegador y en la app de escritorio. Descarga o compilación en [puente-vst/LEEME.md](puente-vst/LEEME.md).
+- **Plugins VST3/AU de verdad (puente):** abre el programa **FusionDJ Puente VST** (carpeta `puente-vst/`, hecho con JUCE) y pulsa «🔌 Conectar puente» en «Packs de efectos». Tus plugins VST3 (y Audio Units en Mac) aparecen en el FX de los decks; «🎛️ Plugin» abre su ventana original. Sus ajustes se guardan en tu equipo y vuelven la próxima vez que lo cargas, aunque los hayas cambiado en su ventana. Bajo el FX salen 4 controles «Plugin»: eliges qué parámetro mueve cada uno y, con MIDI Learn, los asignas a los knobs de tu controlador. Añade unos 27 ms de latencia a ese deck mientras el efecto está activo, con el original y el procesado alineados. Funciona en el navegador y en la app de escritorio. Descarga o compilación en [puente-vst/LEEME.md](puente-vst/LEEME.md).
 - **Plugins WAM 2.0 (WebAudioModules):** el formato abierto de plugins de audio para la web. Pega la URL del `index.js` de un plugin en «Packs de efectos» y pulsa «Descargar». Aparece en el FX de los decks; «Parámetro» mueve su primer control y **🎛️ Plugin** abre su interfaz. Los plugins añadidos se recuerdan. Se incluye uno de ejemplo, «Eco de cinta» (`plugins/eco-cinta/`), que sirve también de plantilla para hacer los tuyos. El sitio del plugin tiene que permitir cargarlo (CORS).
 
 **Vídeo**
@@ -112,7 +112,7 @@ python3 pruebas/generar-archivos.py && node pruebas/prueba-general.js
 
 `pruebas/prueba-escritorio.js` abre la app de escritorio (13 puntos): ventana, aislamiento entre orígenes, análisis y reproducción, FLAC de Serato, key lock, permisos de MIDI, HID y entradas de audio sin preguntar, plugins WAM, proyector y enlaces externos. En Linux sin pantalla: `xvfb-run -a -s '-screen 0 1920x1080x24' node pruebas/prueba-escritorio.js`.
 
-`pruebas/prueba-puente.js` comprueba el puente VST3 compilado con un VST3 de prueba (22 puntos): protocolo, búsqueda, carga, audio exacto, parámetros, rendimiento, ventana del plugin, seguridad y el uso desde FusiónDJ (ver `puente-vst/LEEME.md`).
+`pruebas/prueba-puente.js` comprueba el puente VST3 compilado con un VST3 de prueba (28 puntos): protocolo, búsqueda, carga, audio exacto, parámetros, estado del plugin, rendimiento, ventana del plugin, seguridad y el uso desde FusiónDJ (ajustes guardados, controles «Plugin» con MIDI Learn) (ver `puente-vst/LEEME.md`).
 
 `pruebas/prueba-instalador.js` abre el instalador de Linux ya generado (9 puntos): arranca el puente solo, se conecta, encuentra los VST3 instalados, suena un VST, cierra el puente al salir y reutiliza uno que ya estuviera abierto.
 
@@ -131,4 +131,3 @@ Las rutas `ir` se resuelven respecto al `.json`. Al descargar por URL, el servid
 - Stems con un modelo más pequeño y rápido para equipos lentos.
 - Más mapeos listos.
 - Firmar los instaladores (Apple Developer y certificado de Windows) para que no salgan avisos y la actualización automática funcione también en Mac.
-- Puente VST: guardar los ajustes de cada plugin y asignar sus controles con MIDI Learn.

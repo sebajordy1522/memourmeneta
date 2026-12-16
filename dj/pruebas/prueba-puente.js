@@ -19,7 +19,7 @@ const unpack=b=>{const n=new Uint32Array(b,0,2)[1];return{slot:new Uint32Array(b
  ok('El puente arranca y escucha en 127.0.0.1',/FUSION_PUENTE_LISTO/.test(out),out.split('\n').filter(l=>/LISTO/.test(l)).join(''));
  const ws=await client();
  const h=await ws.cmd({cmd:'hello',req:1},'hello');
- ok('Saludo: nombre, versión y formatos',h.name==='FusionDJ Puente VST'&&h.version===1&&/VST3/.test(h.formats)&&h.req===1,JSON.stringify(h));
+ ok('Saludo: nombre, versión y formatos',h.name==='FusionDJ Puente VST'&&h.version===2&&/VST3/.test(h.formats)&&h.req===1,JSON.stringify(h));
  const t0=Date.now();ws.send(JSON.stringify({cmd:'scan'}));let prog=0,list;
  for(;;){const m=await ws.next(m=>m.type==='scan'||m.type==='plugins',120000);if(m.type==='scan')prog++;else{list=m.plugins;break}}
  const gp=list.find(x=>x.name==='Fusion Ganancia Prueba');
@@ -40,6 +40,14 @@ const unpack=b=>{const n=new Uint32Array(b,0,2)[1];return{slot:new Uint32Array(b
  for(let i=0;i<nb;i++){const s=performance.now();au.send(packet(ld.slot,blk,blk));await au.next();lat.push(performance.now()-s)}
  lat.sort((a,b)=>a-b);const tot=performance.now()-t2;
  ok('Rendimiento: 10 s de audio en bloques de 256 muestras',tot<5000&&lat[Math.floor(lat.length*.99)]<10,`total ${tot.toFixed(0)} ms · mediana ${lat[lat.length>>1].toFixed(2)} ms · p99 ${lat[Math.floor(lat.length*.99)].toFixed(2)} ms`);
+ // estado completo del plugin (como el proyecto de un DAW): leerlo, cambiar el plugin y devolverlo
+ const gs=await ws.cmd({cmd:'getState',slot:ld.slot,req:6},'state');
+ ws.cmd({cmd:'param',slot:ld.slot,index:0,value:.25});await sleep(50);
+ const ss=await ws.cmd({cmd:'setState',slot:ld.slot,data:gs.data,req:7},'state');
+ const pv2=await ws.cmd({cmd:'getParams',slot:ld.slot,req:8},'params');
+ ok('Guarda y devuelve el estado del plugin (getState / setState)',gs.data&&Buffer.from(gs.data,'base64').length>8&&ss.ok===true&&Math.abs(pv2.values[0]-1)<1e-6&&pv2.texts&&pv2.texts.length===3,
+   `estado ${Buffer.from(gs.data||'','base64').length} bytes · tras setState: ${pv2.values.map(x=>x.toFixed(2)).join(', ')} · textos ${JSON.stringify(pv2.texts)}`);
+ ws.cmd({cmd:'param',slot:ld.slot,index:0,value:1});await sleep(50);
  ws.cmd({cmd:'editor',slot:ld.slot,title:'Prueba'});await sleep(800);
  const alive=await ws.cmd({cmd:'hello',req:4},'hello');
  ok('Abre la ventana del plugin sin colgarse',alive.req===4);
@@ -82,6 +90,25 @@ const unpack=b=>{const n=new Uint32Array(b,0,2)[1];return{slot:new Uint32Array(b
  ok('«🎛️ Plugin» abre la ventana del VST',h2.loaded===1,`ranuras cargadas: ${h2.loaded}`);
  const fr=await ev(async()=>{decks[0].setFx(0);await new Promise(r=>setTimeout(r,500));return(await FusionVST.send({cmd:'hello'})).loaded});
  ok('Al cambiar de efecto se libera el VST en el puente',fr===0,`ranuras cargadas: ${fr}`);
+ // ajustes guardados: al cerrarse se guardó el estado (Ganancia = 1 por «Parámetro») y al volver a cargarlo vuelve
+ const sv=await ev(()=>{const a=FusionVST.saved(),k=Object.keys(a).find(k=>/Ganancia/.test(k));return k?{len:a[k].state.length,knobs:a[k].knobs}:null});
+ ok('Al quitar el VST se guardan sus ajustes en este equipo',sv&&sv.len>8&&sv.knobs.join()==='0,1,-1,-1',JSON.stringify(sv));
+ const re=await ev(async i=>{const A=decks[0],t0=document.querySelectorAll('.toast,#toast').length;A.setFx(i);for(let k=0;k<100&&!(A.fx.vst&&A.fx.vst.slot&&A.fx.vst.timer);k++)await new Promise(r=>setTimeout(r,50));
+   const p=await FusionVST.send({cmd:'getParams',slot:A.fx.vst.slot}),el=A.el.querySelector('.vstk'),sels=[...el.querySelectorAll('select')].map(s=>s.value),rs=[...el.querySelectorAll('input')].map(r=>+r.value);
+   return{g:p.values[0],hidden:el.hidden,sels,rs,names:[...el.querySelector('select').options].map(o=>o.textContent)}},c1.i);
+ ok('Al volver a cargarlo recupera sus ajustes y muestra sus controles',Math.abs(re.g-1)<1e-6&&!re.hidden&&re.sels.join()==='0,1,-1,-1'&&re.rs[0]===1000&&re.rs[1]===500&&re.names.join()==='—,Ganancia,Balance',JSON.stringify(re));
+ // MIDI Learn: los controles del plugin tienen data-ctl como el resto; un knob asignado mueve el parámetro elegido
+ const ml=await ev(async()=>{const A=decks[0];maps['prueba|cc|0|20']='A.vst.k2';applyCtl('A.vst.k2',.25,'cc',32,'prueba|cc|0|20');delete maps['prueba|cc|0|20'];await new Promise(r=>setTimeout(r,200));
+   const p=await FusionVST.send({cmd:'getParams',slot:A.fx.vst.slot});return{bal:p.values[1],learn:!!A.el.querySelector('[data-ctl="A.vst.k2"]')}});
+ ok('Un knob MIDI asignado a «Plugin 2» mueve el Balance del VST',Math.abs(ml.bal-.25)<.002&&ml.learn,JSON.stringify(ml));
+ // cambios hechos en la ventana del plugin: los controles del deck se ponen al día y se guardan
+ const ed=await ev(async()=>{const A=decks[0],v=A.fx.vst,key=Object.keys(FusionVST.saved()).find(k=>/Ganancia/.test(k)),before=FusionVST.saved()[key].state;FusionVST.state.ws.send(JSON.stringify({cmd:'param',slot:v.slot,index:0,value:.3}));await new Promise(r=>setTimeout(r,2600));
+   const r=A.el.querySelector('[data-ctl="A.vst.k1"]');return{v:+r.value,title:r.title,changed:FusionVST.saved()[key].state!==before}});
+ ok('Lo que cambias en la ventana del plugin se ve en el deck y se guarda',ed.v===300&&/Ganancia: 0[.,]3/.test(ed.title)&&ed.changed,JSON.stringify(ed));
+ // elegir otro parámetro para un control se recuerda
+ const ch=await ev(async()=>{const A=decks[0],s=A.el.querySelector('.vstk select');s.value='1';s.dispatchEvent(new Event('change'));const k=Object.keys(FusionVST.saved()).find(k=>/Ganancia/.test(k));return FusionVST.saved()[k].knobs});
+ ok('El parámetro elegido para cada control se recuerda',ch.join()==='1,1,-1,-1',JSON.stringify(ch));
+ await ev(()=>{const A=decks[0],s=A.el.querySelector('.vstk select');s.value='0';s.dispatchEvent(new Event('change'))});
  // puente cerrado en plena sesión: el deck sigue sonando (sin procesar) y avisa
  await ev(async i=>{const A=decks[0];A.setFx(i);for(let k=0;k<100&&!(A.fx.vst&&A.fx.vst.slot);k++)await new Promise(r=>setTimeout(r,50));const fx=A.fx;__o.disconnect();const g=ctx.createGain();g.gain.value=.8;__o.connect(g);g.connect(fx.input);fx.vst.setMix(1)},c1.i);
  p.kill('SIGKILL');await sleep(1500);

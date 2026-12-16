@@ -46,13 +46,21 @@ juce::var Bridge::pluginList() const
 {
     juce::Array<juce::var> list;
     juce::StringArray seen;
-    for (auto& d : known.getTypes())
+    // el mismo plugin instalado en dos carpetas sale una sola vez: la copia más nueva; la lista, por nombre
+    auto types = known.getTypes();
+    std::stable_sort (types.begin(), types.end(), [] (const auto& a, const auto& b) { return a.lastFileModTime > b.lastFileModTime; });
+    juce::Array<juce::PluginDescription> chosen;
+    for (auto& d : types)
     {
         if (d.isInstrument) continue;   // solo efectos: los instrumentos no tienen entrada de audio
-        // el mismo plugin instalado en dos carpetas sale una sola vez
         const auto key = d.pluginFormatName + "|" + d.manufacturerName + "|" + d.name + "|" + juce::String (d.uniqueId);
         if (seen.contains (key)) continue;
         seen.add (key);
+        chosen.add (d);
+    }
+    std::stable_sort (chosen.begin(), chosen.end(), [] (const auto& a, const auto& b) { return a.name.compareIgnoreCase (b.name) < 0; });
+    for (auto& d : chosen)
+    {
         auto* o = new juce::DynamicObject();
         o->setProperty ("id", d.createIdentifierString());
         o->setProperty ("name", d.name);
@@ -228,7 +236,7 @@ juce::var Bridge::handle (const juce::var& msg, const std::function<void (const 
     {
         auto* o = reply ("hello");
         o->setProperty ("name", "FusionDJ Puente VST");
-        o->setProperty ("version", 1);
+        o->setProperty ("version", 2);
         o->setProperty ("loaded", numLoaded());
         juce::StringArray f; for (auto* fm : formats.getFormats()) f.add (fm->getName());
         o->setProperty ("formats", f.joinIntoString (", "));
@@ -272,9 +280,39 @@ juce::var Bridge::handle (const juce::var& msg, const std::function<void (const 
     if (cmd == "getParams")
     {
         auto* o = reply ("params");
-        juce::Array<juce::var> vals;
-        if (auto slot = getSlot ((int) msg["slot"])) for (auto* p : slot->plugin->getParameters()) vals.add (p->getValue());
+        juce::Array<juce::var> vals, texts;
+        if (auto slot = getSlot ((int) msg["slot"]))
+            for (auto* p : slot->plugin->getParameters()) { vals.add (p->getValue()); texts.add (p->getCurrentValueAsText().substring (0, 24)); }
         o->setProperty ("values", vals);
+        o->setProperty ("texts", texts);
+        return juce::var (o);
+    }
+    if (cmd == "getState")
+    {
+        // ajustes completos del plugin (lo que guarda un DAW en su proyecto), en base64
+        auto* o = reply ("state");
+        if (auto slot = getSlot ((int) msg["slot"]))
+        {
+            juce::MemoryBlock mb;
+            { const juce::ScopedLock pl (slot->processLock); if (slot->plugin) slot->plugin->getStateInformation (mb); }
+            o->setProperty ("data", juce::Base64::toBase64 (mb.getData(), mb.getSize()));   // base64 estándar
+        }
+        return juce::var (o);
+    }
+    if (cmd == "setState")
+    {
+        auto* o = reply ("state");
+        if (auto slot = getSlot ((int) msg["slot"]))
+        {
+            juce::MemoryOutputStream mo;
+            juce::MemoryBlock mb;
+            if (juce::Base64::convertFromBase64 (mo, msg["data"].toString()) && (mb = mo.getMemoryBlock()).getSize() > 0)
+            {
+                const juce::ScopedLock pl (slot->processLock);
+                if (slot->plugin) slot->plugin->setStateInformation (mb.getData(), (int) mb.getSize());
+                o->setProperty ("ok", true);
+            }
+        }
         return juce::var (o);
     }
     if (cmd == "editor") { openEditor ((int) msg["slot"], msg.getProperty ("title", "Plugin").toString()); return {}; }

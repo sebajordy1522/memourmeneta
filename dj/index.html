@@ -73,6 +73,7 @@ canvas.zoom{height:90px}canvas.ov{height:34px;margin-top:4px;cursor:pointer}
 .compat{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px 14px;margin-top:6px;font-size:12px}
 .compat .no{color:#ff8a8a}.compat .yes{color:var(--ok)}
 body.simple .adv{display:none!important}
+.vstk .vk{display:inline-flex;align-items:center;gap:2px;margin-left:6px}.vstk select{max-width:96px;font-size:11px}.vstk input{width:64px}
 #welcome{position:fixed;inset:0;background:#000b;z-index:40;display:grid;place-items:center}
 #welcome[hidden],[hidden]{display:none!important}
 #welcome .box{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:24px 28px;max-width:640px}
@@ -806,7 +807,8 @@ class Deck{
         <button data-ctl="${d}.key.reset" title="Volver al tono original">0</button><select class="klm" title="Motor del key lock · Auto: alta calidad cuando el rango de tempo es ±16% o más · Normal: el más ligero, ideal para cambios pequeños · HQ: el más limpio para voces y melodías, y conserva la pegada de la batería"><option value="auto">Auto</option><option value="normal">Normal</option><option value="hq">HQ</option></select><button data-ctl="${d}.key.sync" title="Ajusta el tono para que case armónicamente con el otro deck">KEY SYNC</button></div>
       <div class="fx row"><strong>FX</strong><select class="fxSel" style="max-width:150px"></select><button data-ctl="${d}.fx.on" class="fxOn">ON</button><button data-ctl="${d}.fx.next" title="Siguiente efecto">⟳</button><button class="fxGui" hidden title="Abre la interfaz del plugin">🎛️ Plugin</button>
         <label>Mezcla<input type="range" class="fxAmt" min="0" max="100" value="50" data-ctl="${d}.fx.amt"></label>
-        <label class="adv">Parámetro<input type="range" class="fxPar" min="0" max="100" value="50" data-ctl="${d}.fx.param"></label></div>`;
+        <label class="adv">Parámetro<input type="range" class="fxPar" min="0" max="100" value="50" data-ctl="${d}.fx.param"></label></div>
+      <div class="row vstk" hidden title="Controles del plugin VST: elige un parámetro en cada uno; con MIDI Learn los asignas a tu controlador"><span class="muted">Plugin</span>${[1,2,3,4].map(k=>`<label class="vk"><select></select><input type="range" min="0" max="1000" value="0" data-ctl="${d}.vst.k${k}"></label>`).join('')}</div>`;
     const q=s=>el.querySelector(s);
     this.ui={ttl:q('.ttl'),bpm:q('.bpm'),key:q('.key'),pct:q('.pct'),pos:q('.pos'),dur:q('.dur'),zoom:q('.zoom'),ov:q('.ov'),play:q(`[data-ctl="${d}.play"]`),tempo:q('.tempoS'),fxSel:q('.fxSel'),fxOn:q('.fxOn'),hc:[...el.querySelectorAll('.hc')],lp:[...el.querySelectorAll('.lp')],sl:q('.sloops'),slb:q('.slb')};
     q(`[data-ctl="${d}.load"]`).onclick=()=>{const t=selectedTrack();t?this.load(t):toast('Selecciona un tema en la biblioteca')};
@@ -874,7 +876,7 @@ class Deck{
   setFx(i){const def=fxLib[i];if(!def)return;if(this.fx){try{this.fxIn.disconnect(this.fx.input)}catch(e){}this.fx.stop()}
     this.fx=buildEffect(def,this);this.fxIn.connect(this.fx.input);this.fx.output.connect(this.wet);this.fx.set(this.fxParam);this.applyFxMix();this.updateFxGui()}
   updateFxGui(){const b=this.el.querySelector('.fxGui');if(!b)return;const w=this.fx&&(this.fx.wam||this.fx.vst);b.hidden=!w;b.disabled=!(w&&(w.inst||w.slot));
-    b.onclick=()=>this.fx.vst?this.fx.vst.gui(`${w.def.name} · deck ${this.id}`):openWamGui(w,`${w.def.name} · deck ${this.id}`)}
+    b.onclick=()=>this.fx.vst?this.fx.vst.gui(`${w.def.name} · deck ${this.id}`):openWamGui(w,`${w.def.name} · deck ${this.id}`);if(window.FusionVST)FusionVST.panel(this)}
   applyFxMix(){const a=this.fxOn&&this.fx?this.fxAmt:0,ins=this.fx&&this.fx.insert,t=ctx.currentTime;
     // VST: el plugin mezcla dentro (seco y procesado con la misma latencia); el deck solo elige entre directo y plugin
     if(this.fx&&this.fx.vst){const on=this.fxOn?1:0;this.fx.vst.setMix(this.fxAmt);this.wet.gain.setTargetAtTime(on,t,.02);this.dry.gain.setTargetAtTime(1-on,t,.02);return}

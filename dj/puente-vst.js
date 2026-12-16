@@ -4,7 +4,11 @@
    - Un AudioWorklet corta el audio en bloques de 256 muestras y guarda una copia del original («seco»).
    - Un Worker hace el envío y la recepción (así la interfaz no frena el audio).
    - El worklet junta lo procesado con su copia seca, alineados al milisegundo, y mezcla según «Mezcla» del deck.
-   Latencia fija ≈ 27 ms (1024 + 256 muestras a 48 kHz). Usa ctx, fxLib, addPack, toast, $ (globales de index.html). */
+   Latencia fija ≈ 27 ms (1024 + 256 muestras a 48 kHz).
+   Los ajustes de cada plugin (su estado completo, como lo guarda un DAW) se guardan en este equipo y vuelven al
+   cargarlo otra vez. Cuatro controles por deck («Plugin» bajo el FX) manejan los parámetros que elijas, y como
+   tienen data-ctl (A.vst.k1…k4) se asignan con MIDI Learn igual que el resto.
+   Usa ctx, fxLib, addPack, toast, $ (globales de index.html). */
 (function(){
 'use strict';
 const PORT=47800,CH=256,PRE=1024;
@@ -78,9 +82,18 @@ function register(){
   if(st.plugins.length)addPack({name:'Puente VST',author:'en tu computador',effects:st.plugins.map(p=>({type:'vst',id:p.id,name:`${p.name} (${p.format})`,vendor:p.vendor}))},'puente');
   else refreshFxUI();
 }
+/* ajustes guardados por plugin: {estado en base64, parámetros de los 4 controles} (máx. 40 plugins y ~2 MB) */
+const KEY='fusiondj.vstAjustes',NK=4;
+function saved(){try{return JSON.parse(localStorage.getItem(KEY)||'{}')}catch(e){return{}}}
+function store(id,patch){const all=saved();all[id]=Object.assign(all[id]||{},patch,{t:Date.now()});
+  const ks=Object.keys(all).sort((a,b)=>all[b].t-all[a].t);for(const k of ks.splice(40))delete all[k];
+  let txt=JSON.stringify(all);while(txt.length>2e6&&ks.length>1){delete all[ks.pop()];txt=JSON.stringify(all)}
+  try{localStorage.setItem(KEY,txt)}catch(e){}}
+// parámetros que no sirven para un control (los VST3 hechos con JUCE publican cientos de «MIDI CC»)
+const usable=p=>!/^(bypass|MIDI CC \d+\|\d+)$/i.test(p.name);
 /* efecto de deck: entrada → worklet ⇄ worker ⇄ puente → salida */
 function attach(def,deck,input,output){
-  const v={def,slot:0,dead:false,params:[],first:null,pv:null,node:null,id:++st.nodeId,mix:1,inst:null};
+  const v={def,deck,slot:0,dead:false,params:[],first:null,pv:null,node:null,id:++st.nodeId,mix:1,inst:null,values:[],texts:[],knobs:[],snap:'',timer:0,touch:0};
   // mientras se prepara, el audio pasa tal cual
   input.connect(output);
   (async()=>{
@@ -92,17 +105,52 @@ function attach(def,deck,input,output){
     if(!st.connected){toast(`«${def.name}»: conecta el puente VST para que suene procesado`);return}
     const r=await send({cmd:'load',id:def.id,sampleRate:ctx.sampleRate,block:CH});
     if(v.dead){cast({cmd:'unload',slot:r.slot});return}
-    v.slot=r.slot;v.params=r.params||[];v.first=v.params.find(p=>!/^bypass$/i.test(p.name))||null;v.inst=r;
-    worker().postMessage({id:v.id,slot:v.slot});if(v.pv!=null)v.set(v.pv);deck.updateFxGui&&deck.updateFxGui();
+    v.slot=r.slot;v.params=r.params||[];v.first=v.params.find(usable)||null;v.inst=r;
+    v.values=v.params.map(p=>p.value);
+    // ajustes de la última vez: el estado completo del plugin y qué parámetro lleva cada control
+    const sv=saved()[def.id]||{},ok=i=>v.params[i]&&usable(v.params[i]);let restored=false;
+    if(sv.state){try{const a=await send({cmd:'setState',slot:v.slot,data:sv.state});restored=!!a.ok}catch(e){}}
+    const def4=v.params.filter(usable).slice(0,NK).map(p=>p.i);
+    v.knobs=[...Array(NK)].map((_,k)=>sv.knobs&&ok(sv.knobs[k])?sv.knobs[k]:def4[k]??-1);
+    worker().postMessage({id:v.id,slot:v.slot});
+    if(v.pv!=null&&!restored)v.set(v.pv);
+    await v.poll(true);if(v.dead)return;
+    if(restored)toast(`«${r.name}»: ajustes de la última vez`);
+    v.timer=setInterval(()=>v.poll(false),1500);
+    deck.updateFxGui&&deck.updateFxGui();
   })().catch(e=>{console.warn(e);toast(`Plugin «${def.name}»: ${e.message}`)});
   v.set=x=>{v.pv=x;if(v.slot&&v.first)cast({cmd:'param',slot:v.slot,index:v.first.i,value:x})};
   v.setMix=a=>{v.mix=a;if(v.node)v.node.port.postMessage({mix:a})};
+  v.param=(i,x)=>{if(!v.slot||!v.params[i])return;v.values[i]=x;v.touch=performance.now();cast({cmd:'param',slot:v.slot,index:i,value:x})};
+  // lee los valores (también cambian desde la ventana del plugin); si algo cambió, guarda el estado completo
+  v.poll=async first=>{if(!v.slot||v.dead||!st.connected)return;
+    try{const r=await send({cmd:'getParams',slot:v.slot});if(v.dead)return;v.values=r.values||v.values;v.texts=r.texts||[];
+      const snap=JSON.stringify(v.values);if(!first&&snap!==v.snap)await v.save();v.snap=snap;panelValues(v)}catch(e){}};
+  v.save=async()=>{if(!v.slot)return;try{const r=await send({cmd:'getState',slot:v.slot});if(r.data)store(def.id,{state:r.data,knobs:v.knobs})}catch(e){}};
   v.gui=title=>{if(v.slot)cast({cmd:'editor',slot:v.slot,title});else toast('El plugin todavía se está cargando')};
-  v.stop=()=>{v.dead=true;if(v.slot)cast({cmd:'unload',slot:v.slot});if(st.worker)st.worker.postMessage({remove:v.id});
+  v.stop=()=>{v.dead=true;clearInterval(v.timer);
+    // guardar los ajustes antes de cerrar el plugin (el puente atiende las órdenes en orden)
+    if(v.slot){const slot=v.slot;send({cmd:'getState',slot}).then(r=>{if(r.data)store(def.id,{state:r.data,knobs:v.knobs})}).catch(()=>{});cast({cmd:'unload',slot})}if(st.worker)st.worker.postMessage({remove:v.id});
     if(v.node){try{input.disconnect(v.node);v.node.disconnect()}catch(e){}v.node.port.postMessage({link:null});v.node=null}};
   v.latency=(PRE+CH)/ctx.sampleRate;
   return v;
 }
+/* controles «Plugin» del deck: 4 parámetros a elegir, con MIDI Learn (data-ctl A.vst.k1…k4) */
+function panel(deck){
+  const el=deck.el&&deck.el.querySelector('.vstk');if(!el)return;const v=deck.fx&&deck.fx.vst;
+  if(!v||!v.slot){el.hidden=true;return}
+  el.hidden=false;const opts=v.params.filter(usable).map(p=>`<option value="${p.i}">${esc(p.name)}</option>`).join('');
+  el.querySelectorAll('.vk').forEach((lab,k)=>{const sel=lab.querySelector('select'),r=lab.querySelector('input');
+    sel.innerHTML='<option value="-1">—</option>'+opts;sel.value=v.knobs[k];
+    sel.onchange=()=>{v.knobs[k]=+sel.value;store(v.def.id,{knobs:v.knobs});panelValues(v)};
+    r.oninput=()=>{const i=v.knobs[k];if(i>=0)v.param(i,r.value/1000)}});
+  panelValues(v);
+}
+function panelValues(v){
+  const el=v.deck.el&&v.deck.el.querySelector('.vstk');if(!el||el.hidden||v.deck.fx?.vst!==v)return;const busy=performance.now()-v.touch<800;
+  el.querySelectorAll('.vk').forEach((lab,k)=>{const i=v.knobs[k],r=lab.querySelector('input'),p=v.params[i];r.disabled=!p;
+    if(p&&!busy)r.value=Math.round((v.values[i]??0)*1000);r.title=p?`${p.name}: ${v.texts[i]||Math.round((v.values[i]??0)*100)+' %'}`:'Elige un parámetro'})}
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function ui(){
   const c=$('#vstConnect'),s=$('#vstScan');if(!c)return;
   c.textContent=st.connected?'Desconectar':'Conectar puente';s.disabled=!st.connected||st.scanning;
@@ -118,5 +166,5 @@ const integrated=/[?&]puente=1\b/.test(location.search);
 if(integrated){status('Abriendo el puente VST…');let n=0;const tryIt=()=>connect().catch(()=>{if(++n<20)setTimeout(tryIt,500);else status('El puente VST no arrancó. Reinicia FusiónDJ o ábrelo a mano.')});setTimeout(tryIt,300)}
 else if(auto)setTimeout(()=>{connect().catch(()=>status('Puente no abierto. Ábrelo y pulsa «Conectar puente».'))},300);
 ui();
-window.FusionVST={connect,list,attach,send,state:st};
+window.FusionVST={connect,list,attach,send,panel,saved,state:st};
 })();

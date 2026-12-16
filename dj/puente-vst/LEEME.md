@@ -44,5 +44,5 @@ PUENTE="build/FusionVSTBridge_artefacts/Release/FusionDJ Puente VST" PLUGINS="bu
 El puente usa **JUCE 8**, que se distribuye con licencia **AGPLv3** (o licencia comercial de JUCE). Si publicas el puente, su código tiene que estar disponible bajo AGPLv3; para venderlo cerrado hace falta una licencia comercial de JUCE.
 
 ## Protocolo (para desarrolladores)
-Texto (JSON): `hello`, `list`, `scan`, `load {id, sampleRate, block}`, `unload {slot}`, `param {slot, index, value 0..1}`, `getParams {slot}`, `editor {slot, title}`. Con `req` la respuesta lo devuelve.
+Texto (JSON): `hello`, `list`, `scan`, `load {id, sampleRate, block}`, `unload {slot}`, `param {slot, index, value 0..1}`, `getParams {slot}` (valores 0..1 y su texto), `getState {slot}` / `setState {slot, data}` (estado completo del plugin en base64, como el que guarda un DAW), `editor {slot, title}`. Con `req` la respuesta lo devuelve.
 Audio (binario): `u32 ranura · u32 muestras · float32 izquierda × n · float32 derecha × n` (little-endian); vuelve igual, procesado.
