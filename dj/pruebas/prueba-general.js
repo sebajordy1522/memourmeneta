@@ -48,7 +48,7 @@ const results=[];const ok=(name,cond,info='')=>{results.push([cond?'PASA':'FALLA
  // 6 sync / loops / hot cues guardadas
  await p.click('[data-ctl="A.play"]');await p.click('[data-ctl="B.play"]');await wait(300);
  await p.click('[data-ctl="B.sync"]');ok('SYNC iguala BPM',Math.abs(await ev(()=>decks[1].effBpm()-decks[0].effBpm()))<.05);
- await p.click('[data-ctl="A.hc2"]');await wait(700);
+ await p.click('[data-ctl="A.pad2"]');await wait(700); // pad 2 en modo HOT CUE
  const saved=await ev(()=>JSON.parse(localStorage.getItem('fusiondj.cues'))[library.find(x=>x.title==='A menor 124').uid][1]);
  ok('Hot cue se guarda por canción (sobrevive a recargar)',saved!=null,`cue 2 = ${saved&&saved.toFixed(2)}s`);
  await p.click('[data-ctl="A.loop2"]');await wait(1500);

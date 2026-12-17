@@ -47,9 +47,6 @@ perfil('ddj-400', 'Pioneer DDJ-400', r'DDJ-?400', 'Pioneer-DDJ-400.midi.xml', PI
        pads8fx={'A': (7, 0), 'B': (9, 0)})
 perfil('ddj-flx4', 'Pioneer DDJ-FLX4', r'FLX-?4', 'Pioneer-DDJ-FLX4.midi.xml', PIONEER_TIPS, jog='c64',
        pads8fx={'A': (7, 0), 'B': (9, 0)})
-perfil('ddj-sb3', 'Pioneer DDJ-SB3', r'SB-?3', 'Pioneer-DDJ-SB3.midi.xml',
-       'Pads en modo HOT CUE: 1-4 = hot cues. Usa las cubiertas 1 y 2 (las 3 y 4 no se usan). Jog: tocar arriba y girar = scratch (con VINYL encendido); girar el borde = empujar el tema.',
-       deckbase=1, jog='c64', extra={c(6, 64): 'lib.scroll'})
 perfil('mixtrack-pro-3', 'Numark Mixtrack Pro 3', r'Mixtrack ?Pro ?3', 'Numark-Mixtrack-3.midi.xml',
        'Pads: HOT CUE 1-4 = hot cues, LOOP 1-4 = loops de 1, 2, 4 y 8 beats, SAMPLER 1-4 = sampler. Jog: tocar arriba y girar = scratch (con VINYL encendido); girar el borde = empujar el tema.',
        extra={**{c(ch, 1): f'{d}.high' for d, ch in (('A', 1), ('B', 2))}, **{c(ch, 2): f'{d}.mid' for d, ch in (('A', 1), ('B', 2))},
@@ -130,6 +127,36 @@ perfil('rmx2', 'Hercules DJ Console RMX2', r'RMX ?2', 'Hercules DJ Console RMX 2
 perfil('djc-4', 'Stanton DJC.4', r'DJC\.? ?4', 'Stanton-DJC-4.midi.xml',
        'Pads: hot cues 1-4 (SHIFT + pad = borrar). El knob FILTER de cada canal es el filtro. Usa las cubiertas 1 y 2. ' + J,
        jog='c64', extra={**{f'pb:{ch}:0': f'{d}.tempo' for d, ch in DK}, c(0, 0x0E): 'lib.scroll|c64'})
+
+# Pioneer DDJ-SB3, como en Serato DJ Lite: la controladora cambia los números de los pads según el modo (HOT CUE, ROLL…);
+# FX FADE, PAD SCRATCH y TRANS los hace ella sola. SHIFT suma 0x3C a los botones del deck. Números del mapeo de Mixxx.
+SB3 = {c(6, 0x40): 'lib.scroll', c(6, 0x64): 'lib.scroll', c(6, 0x1F): 'xf', c(6, 0x08): 'master', c(6, 0x0D): 'hp.vol'}
+for d, ch, pc, fx, filt, load in (('A', 0, 7, 4, 0x17, 0x46), ('B', 1, 8, 5, 0x18, 0x47)):
+    SB3.update({n(ch, 0x0B): f'{d}.play', n(ch, 0x47): f'{d}.reverse', n(ch, 0x0C): f'{d}.cue', n(ch, 0x48): f'{d}.start',
+                n(ch, 0x58): f'{d}.sync', n(ch, 0x1A): f'{d}.keylock', n(ch, 0x60): f'{d}.range',
+                n(ch, 0x17): f'{d}.vinyl', n(ch, 0x40): f'{d}.slip', n(ch, 0x54): f'{d}.pfl', n(6, load): f'{d}.load',
+                n(ch, 0x14): f'{d}.loop.auto', n(ch, 0x50): f'{d}.loop.re', n(ch, 0x12): f'{d}.loop.half', n(ch, 0x61): f'{d}.loop.in',
+                n(ch, 0x13): f'{d}.loop.double', n(ch, 0x62): f'{d}.loop.out',
+                n(ch, 0x1B): f'{d}.mode.hotcue', n(ch, 0x1E): f'{d}.mode.fxfade', n(ch, 0x20): f'{d}.mode.scratch', n(ch, 0x22): f'{d}.mode.sampler',
+                n(ch, 0x69): f'{d}.mode.jump', n(ch, 0x6B): f'{d}.mode.roll', n(ch, 0x6D): f'{d}.mode.slicer', n(ch, 0x6E): f'{d}.mode.trans',
+                n(ch, 0x36): f'{d}.jogtouch', n(ch, 0x35): f'{d}.jogtouch', c(ch, 0x22): f'{d}.jog|c64', c(ch, 0x23): f'{d}.jog|c64', c(ch, 0x21): f'{d}.jog|c64',
+                c(ch, 0x1F): f'{d}.jog|c64', c(ch, 0x26): f'{d}.jog|c64',
+                c(ch, 0x00): f'{d}.tempo', c(ch, 0x05): f'{d}.tempo', c(ch, 0x13): f'{d}.vol', c(ch, 0x04): f'{d}.trim',
+                c(ch, 0x07): f'{d}.high', c(ch, 0x0B): f'{d}.mid', c(ch, 0x0F): f'{d}.low', c(6, filt): f'{d}.filter',
+                n(fx, 0x47): f'{d}.fx.on', n(fx, 0x48): f'{d}.fx2.on', n(fx, 0x49): f'{d}.fx3.on',
+                n(fx, 0x63): f'{d}.fx.next', n(fx, 0x64): f'{d}.fx2.next', n(fx, 0x65): f'{d}.fx3.next',
+                c(fx, 0x06): f'{d}.fx.amt', c(fx, 0x12): f'{d}.fx.param'})
+    for i in range(8):
+        SB3.update({n(pc, i): f'{d}.hc{i+1}', n(pc, 0x08 + i): f'{d}.hc{i+1}|clr', n(pc, 0x50 + i): f'{d}.rs{i+1}',
+                    n(pc, 0x40 + i): f'{d}.bj{i+1}', n(pc, 0x60 + i): f'{d}.slice{i+1}',
+                    n(pc, 0x30 + i): f'S.{i+1}', n(pc, 0x38 + i): f'S.stop{i+1}'})
+P.append({'id': 'ddj-sb3', 'name': 'Pioneer DDJ-SB3', 'match': r'SB-?3', 'rev': 720,
+          'tips': 'Como en Serato: HOT CUE = 8 hot cues (SHIFT + pad = borrar) · SHIFT+HOT CUE = SALTOS (atrás/adelante 1-8 beats) · '
+                  'SHIFT+FX FADE = ROLL (1/16 a 8 beats) · SHIFT+PAD SCRATCH = SLICER · SAMPLER = 8 sonidos (SHIFT + pad = parar) · '
+                  'FX FADE, PAD SCRATCH y TRANS los hace la controladora. FX: botones 1/2/3 = efectos 1, 2 y 3 del deck, SHIFT + botón = cambiar efecto, '
+                  'LEVEL/DEPTH = cantidad. SHIFT+VINYL = SLIP · SHIFT+KEY LOCK = rango de tempo · SHIFT+CUE = al inicio · SHIFT+PLAY = al revés (censor) · '
+                  'AUTO LOOP, ½X, 2X y con SHIFT: RELOOP, IN y OUT. Usa las cubiertas 1 y 2.',
+          'map': dict(sorted(SB3.items(), key=lambda x: x[1]))})
 
 # Numark DJ2GO2 Touch: el mapeo de Mixxx va todo por script; números tomados de su XML (Numark_DJ2GO2_Touch.midi.xml).
 DJ2GO2 = {c(15, 8): 'xf', c(15, 10): 'master', c(15, 12): 'hp.vol', c(15, 0): 'lib.scroll'}
