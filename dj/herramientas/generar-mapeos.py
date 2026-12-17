@@ -131,7 +131,9 @@ perfil('djc-4', 'Stanton DJC.4', r'DJC\.? ?4', 'Stanton-DJC-4.midi.xml',
 # Pioneer DDJ-SB3, como en Serato DJ Lite: la controladora cambia los números de los pads según el modo (HOT CUE, ROLL…);
 # FX FADE, PAD SCRATCH y TRANS los hace ella sola. SHIFT suma 0x3C a los botones del deck. Números del mapeo de Mixxx.
 SB3 = {c(6, 0x40): 'lib.scroll', c(6, 0x64): 'lib.scroll', c(6, 0x1F): 'xf', c(6, 0x08): 'master', c(6, 0x0D): 'hp.vol'}
-for d, ch, pc, fx, filt, load in (('A', 0, 7, 4, 0x17, 0x46), ('B', 1, 8, 5, 0x18, 0x47)):
+# Botón DECK: la controladora pasa a los canales de la cubierta 3 (izquierda) o 4 (derecha) y manda 0x72 en el canal nuevo.
+# Las unidades FX (canales 4 y 5) van al deck que está activo en cada lado (L = 1/3, R = 2/4).
+for d, ch, pc, fx, filt, load in (('A', 0, 7, 'L', 0x17, 0x46), ('B', 1, 8, 'R', 0x18, 0x47), ('C', 2, 9, 'L', 0x19, 0x48), ('D', 3, 10, 'R', 0x1A, 0x49)):
     SB3.update({n(ch, 0x0B): f'{d}.play', n(ch, 0x47): f'{d}.reverse', n(ch, 0x0C): f'{d}.cue', n(ch, 0x48): f'{d}.start',
                 n(ch, 0x58): f'{d}.sync', n(ch, 0x1A): f'{d}.keylock', n(ch, 0x60): f'{d}.range',
                 n(ch, 0x17): f'{d}.vinyl', n(ch, 0x40): f'{d}.slip', n(ch, 0x54): f'{d}.pfl', n(6, load): f'{d}.load',
@@ -143,9 +145,11 @@ for d, ch, pc, fx, filt, load in (('A', 0, 7, 4, 0x17, 0x46), ('B', 1, 8, 5, 0x1
                 c(ch, 0x1F): f'{d}.jog|c64', c(ch, 0x26): f'{d}.jog|c64',
                 c(ch, 0x00): f'{d}.tempo', c(ch, 0x05): f'{d}.tempo', c(ch, 0x13): f'{d}.vol', c(ch, 0x04): f'{d}.trim',
                 c(ch, 0x07): f'{d}.high', c(ch, 0x0B): f'{d}.mid', c(ch, 0x0F): f'{d}.low', c(6, filt): f'{d}.filter',
-                n(fx, 0x47): f'{d}.fx.on', n(fx, 0x48): f'{d}.fx2.on', n(fx, 0x49): f'{d}.fx3.on',
-                n(fx, 0x63): f'{d}.fx.next', n(fx, 0x64): f'{d}.fx2.next', n(fx, 0x65): f'{d}.fx3.next',
-                c(fx, 0x06): f'{d}.fx.amt', c(fx, 0x12): f'{d}.fx.param'})
+                n(ch, 0x72): f'{d}.focus'})
+    fc = 4 if fx == 'L' else 5
+    SB3.update({n(fc, 0x47): f'{fx}.fx.on', n(fc, 0x48): f'{fx}.fx2.on', n(fc, 0x49): f'{fx}.fx3.on',
+                n(fc, 0x63): f'{fx}.fx.next', n(fc, 0x64): f'{fx}.fx2.next', n(fc, 0x65): f'{fx}.fx3.next',
+                c(fc, 0x06): f'{fx}.fx.amt', c(fc, 0x12): f'{fx}.fx.param'})
     for i in range(8):
         SB3.update({n(pc, i): f'{d}.hc{i+1}', n(pc, 0x08 + i): f'{d}.hc{i+1}|clr', n(pc, 0x50 + i): f'{d}.rs{i+1}',
                     n(pc, 0x40 + i): f'{d}.bj{i+1}', n(pc, 0x60 + i): f'{d}.slice{i+1}',
@@ -155,7 +159,7 @@ P.append({'id': 'ddj-sb3', 'name': 'Pioneer DDJ-SB3', 'match': r'SB-?3', 'rev': 
                   'SHIFT+FX FADE = ROLL (1/16 a 8 beats) · SHIFT+PAD SCRATCH = SLICER · SAMPLER = 8 sonidos (SHIFT + pad = parar) · '
                   'FX FADE, PAD SCRATCH y TRANS los hace la controladora. FX: botones 1/2/3 = efectos 1, 2 y 3 del deck, SHIFT + botón = cambiar efecto, '
                   'LEVEL/DEPTH = cantidad. SHIFT+VINYL = SLIP · SHIFT+KEY LOCK = rango de tempo · SHIFT+CUE = al inicio · SHIFT+PLAY = al revés (censor) · '
-                  'AUTO LOOP, ½X, 2X y con SHIFT: RELOOP, IN y OUT. Usa las cubiertas 1 y 2.',
+                  'AUTO LOOP, ½X, 2X y con SHIFT: RELOOP, IN y OUT. Botón DECK = cubiertas 3 y 4 (activa los 4 decks); los efectos van al deck activo de cada lado.',
           'map': dict(sorted(SB3.items(), key=lambda x: x[1]))})
 
 # Numark DJ2GO2 Touch: el mapeo de Mixxx va todo por script; números tomados de su XML (Numark_DJ2GO2_Touch.midi.xml).

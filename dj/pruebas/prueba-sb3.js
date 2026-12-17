@@ -122,6 +122,29 @@ const PORT='PIONEER DDJ-SB3';
    A.seek(A.buffer.duration-.3);await W(1500);o.finLista=!A.playing;   // B ya tiene la otra canción: no hay siguiente libre
    sel.value='stop';sel.dispatchEvent(new Event('change'));return o});
  ok('Al terminar: auto stop para el deck; Autoplay toca la siguiente de la lista y se guarda',Object.values(end).every(Boolean),end);
+ // 15) decks 3 y 4: el botón DECK de la SB3 pasa al canal de la cubierta 3; los efectos siguen al deck activo de cada lado
+ const d4=await ev(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),o={},[A,B,C,D]=decks;localStorage.removeItem('fusiondj.four');
+   tap(2,0x72);await W(150);o.four=document.body.classList.contains('four')&&focus.L==='C'&&C.el.offsetParent!==null&&document.querySelector('.ch[data-ch=C]').offsetParent!==null;
+   selIdx=2;tap(6,0x48);await W(1500);o.load=C.track&&C.track.id===filtered()[2].id;
+   tap(2,0x0B);await W(200);o.play=C.playing&&!A.playing&&lit(2,0x0B)===true;
+   C.cues.fill(null);tap(9,0);await W(100);o.cue=C.cues[0]!=null;
+   tap(4,0x47);await W(200);o.fxC=C.fxOn&&!A.fxOn&&lit(4,0x47)===true;
+   tap(0,0x72);await W(200);o.backA=focus.L==='A'&&lit(4,0x47)===false;tap(2,0x72);await W(100);tap(4,0x47);await W(100);o.fxOff=!C.fxOn;
+   cc(6,0x19,0);await W(50);o.filter=+document.querySelector('[data-ctl="C.filter"]').value===-100;cc(6,0x19,64);
+   cc(2,0x13,0);await W(50);o.vol=+document.querySelector('[data-ctl="C.vol"]').value===0;cc(2,0x13,127);
+   // crossfader: C va a la izquierda; con el crossfader a la derecha se calla, y con «Sin xfader» suena siempre
+   cc(6,0x1F,127);await W(100);o.xfL=C.xf.gain.value<.01;const sel=document.querySelector('.ch[data-ch=C] .xfa');sel.value='T';sel.dispatchEvent(new Event('change'));await W(100);o.thru=C.xf.gain.value>.99;
+   sel.value='L';sel.dispatchEvent(new Event('change'));cc(6,0x1F,64);
+   // SYNC de D con el deck que más suena (C)
+   await D.load(library[0],true);D.ui.tempo.value=30;D.ui.tempo.dispatchEvent(new Event('input'));tap(3,0x58);await W(150);o.sync=Math.abs(D.effBpm()-C.effBpm())<.05;
+   tap(3,0x72);await W(100);o.focusR=focus.R==='D';C.pause();
+   // pasar a 2 decks: C y D se paran y se esconden, y se recuerda
+   const dc=document.querySelector('#deckCount');dc.value='2';dc.dispatchEvent(new Event('change'));await W(100);o.two=!C.playing&&C.el.offsetParent===null&&focus.L==='A'&&focus.R==='B'&&!localStorage.getItem('fusiondj.four');
+   dc.value='4';dc.dispatchEvent(new Event('change'));o.saved=localStorage.getItem('fusiondj.four')==='1';return o});
+ ok('Decks 3 y 4: DECK de la SB3, cargar, play, pads, FX del deck activo, filtro, volumen, crossfader, SYNC y modo 2/4',Object.values(d4).every(Boolean),d4);
+ await p.click('.deck[data-d=C] .tag');const fc=await ev(()=>focus.L);
+ await p.click('#libBody tr[data-i="1"] button[data-load="D"]');await W(1500);const ld=await ev(()=>decks[3].track&&decks[3].track.id===filtered()[1].id);
+ ok('Pantalla: clic en la letra elige el deck y la biblioteca carga en D',fc==='C'&&ld,{fc,ld});
  ok('Sin errores en la consola',errs.length===0,errs.join(' | '));
 
  await b.close();

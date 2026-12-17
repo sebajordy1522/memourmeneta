@@ -86,7 +86,7 @@ const PUERTOS={'ddj-400':'DDJ-400','ddj-flx4':'DDJ-FLX4','ddj-sb3':'PIONEER DDJ-
  ok('Scratch: girar adelante mueve el tema 0,3 s y suena',Math.abs(sc.fwd-.3)<.12&&sc.lf>.005,`${sc.fwd.toFixed(3)} s · nivel ${sc.lf.toFixed(3)}`);
  ok('Scratch: girar atrás suena al revés',Math.abs(sc.back+.3)<.12&&sc.rev&&sc.lb>.005,`${sc.back.toFixed(3)} s · nivel ${sc.lb.toFixed(3)}`);
  ok('Scratch: al soltar sigue sonando desde ahí',sc.resumed&&Math.abs(sc.p3-sc.p2)<.15,`${sc.p2.toFixed(2)} → ${sc.p3.toFixed(2)} s`);
- const box=await p.locator('.deck').nth(1).locator('.jog').boundingBox();
+ const box=await p.locator('.deck[data-d=B]').locator('.jog').boundingBox();
  const m0=await ev(()=>{decks[1].seek(5);return decks[1].position});
  await p.mouse.move(box.x+box.width/2,box.y+box.height/2);await p.mouse.down();
  for(let i=0;i<20;i++){await p.mouse.move(box.x+box.width/2+(i+1)*5,box.y+box.height/2);await p.waitForTimeout(12)}
