@@ -70,6 +70,7 @@ El instalador de Windows se crea en Windows y el de macOS en un Mac (`npm run di
 
 **Fácil de usar**
 - Guía de bienvenida (❓ Guía), **modo sencillo** que oculta lo avanzado, ayudas al pasar el ratón y panel de **compatibilidad** del navegador.
+- **Al terminar la canción** (selector en la barra de arriba, se recuerda): «⏹ parar» (auto stop, el deck se detiene) o «▶ Autoplay» (como en Serato: carga y toca en el mismo deck la siguiente canción de la lista que ves en la biblioteca, saltándose la que ya está en el otro deck).
 - Sampler de 8 sonidos: vienen 8 de fábrica y cada uno se puede cambiar por uno tuyo (clic derecho en el pad o arrastrar un archivo); se guardan para la próxima vez. Grabación de la mezcla, atajos de teclado.
 
 ## Stems (separar voz, batería, bajo y melodía)
@@ -103,7 +104,7 @@ Para tener MIDI de serie en Mac, usa **Chrome** o **Edge**. Otra opción a futur
 `pruebas/prueba-cues.js` comprueba la importación de hot cues, loops guardados, memory cue y beatgrid de los tres programas, también de FLAC y M4A con datos de Serato (22 puntos).
 `pruebas/prueba-hid.js` simula seis Traktor por WebHID (35 puntos): S2 MK1, MK2 y MK3, S3, S4 MK2 y Z1, con medidores VU, luz SYNC y modo SAMPLES: reconexión automática, botones y luces, largo de los reportes, faders sin ruido, EQ, pitch, pads con SHIFT, jog (empujar y scratch, presión calibrada en la MK1), encoders, FX, MIDI Learn y uso junto a un controlador MIDI.
 
-`pruebas/prueba-sb3.js` simula la DDJ-SB3 botón por botón (15 puntos): modos de pads con su luz, 8 hot cues, roll, saltos, slicer, sampler (también tu propio sonido guardado), FX 1/2/3, loops, slip, botones con SHIFT y mezclador.
+`pruebas/prueba-sb3.js` simula la DDJ-SB3 botón por botón (16 puntos): modos de pads con su luz, 8 hot cues, roll, saltos, slicer, sampler (también tu propio sonido guardado), FX 1/2/3, loops, slip, botones con SHIFT, mezclador y auto stop / Autoplay.
 
 `pruebas/prueba-controladores.js` comprueba los 25 mapeos MIDI listos y el scratch (41 puntos): reconocimiento por nombre, play, LED, jog, volumen, EQ, tempo, hot cues, navegador, crossfader, pads de efectos y prioridad de MIDI Learn.
 ```

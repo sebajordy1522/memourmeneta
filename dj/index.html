@@ -154,6 +154,7 @@ kbd{background:#232b3c;border-radius:3px;padding:0 4px;font-size:11px}
   <button id="mapClear" class="adv">Borrar mapeo</button>
   <select id="ctrlSel" style="width:auto;max-width:230px" title="Mapeo listo para tu controlador. «Automático» lo reconoce por su nombre."></select>
   <label class="pill" title="Pide confirmación antes de cargar un tema en un deck que está sonando"><input type="checkbox" id="protect" checked> 🛡️ Proteger deck en vivo</label>
+  <select id="endMode" style="width:auto" title="Qué hace un deck cuando su canción termina. Autoplay carga y toca la siguiente canción de la lista (la que ves en la biblioteca) en el mismo deck."><option value="stop">⏹ Al terminar: parar</option><option value="autoplay">▶ Al terminar: Autoplay</option></select>
   <label class="pill" title="Oculta los controles avanzados"><input type="checkbox" id="simpleMode"> Modo sencillo</label>
   <button id="guideBtn">❓ Guía</button>
   <span class="grow"></span>
@@ -983,7 +984,15 @@ class Deck{
     }catch(e){console.error(e);if(tok===this.loadTok)this.ui.ttl.textContent=this.track?prevTitle:'Error al leer el archivo';toast('No se pudo leer el audio de: '+track.title);return false}
   }
   inputFor(b){return b&&b.numberOfChannels===8?this.stemSplit:this.head}
-  watchEnd(s){const tok=++this.token;s.onended=()=>{if(tok===this.token&&this.playing){this.playing=false;this.offset=this.buffer.duration;this.ui.play.classList.remove('on')}}}
+  watchEnd(s){const tok=++this.token;s.onended=()=>{if(tok===this.token&&this.playing){this.playing=false;this.src=null;this.offset=this.buffer.duration;this.ui.play.classList.remove('on');this.trackEnded()}}}
+  // Al terminar el tema: se para (auto stop) o, con Autoplay, carga y toca el siguiente de la lista en este mismo deck
+  async trackEnded(){
+    if(settings.endMode!=='autoplay'||!this.track)return;
+    const l=filtered(),i=l.findIndex(t=>t.id===this.track.id),busy=decks.filter(d=>d!==this&&d.track).map(d=>d.track.id);
+    let nx=null;for(let k=i+1;k<l.length;k++)if(!busy.includes(l[k].id)){nx=l[k];break}
+    if(!nx){toast(`Deck ${this.id}: fin de la lista, Autoplay se detiene`);return}
+    if(await this.load(nx,true)!==false){this.play();toast(`▶ Autoplay · Deck ${this.id}: ${nx.title}`);const j=filtered().findIndex(t=>t.id===nx.id);if(j>=0){selIdx=j;renderLib()}}
+  }
   stemsReady(){return!!this.buffer&&this.buffer.numberOfChannels===8}
   applyStems(instant){const t=ctx.currentTime;this.stemG.forEach((g,i)=>{const v=this.stemOn[i]?1:0;if(instant){g.gain.cancelScheduledValues(t);g.gain.setValueAtTime(v,t)}else g.gain.setTargetAtTime(v,t,.015)});this.updateStemUI()}
   toggleStem(i){if(!this.stemsReady())return this.requestStems();this.stemOn[i]=!this.stemOn[i];this.applyStems()}
@@ -1932,6 +1941,7 @@ const prefs=JSON.parse(localStorage.getItem('fusiondj.prefs')||'{}');
 const savePrefs=()=>localStorage.setItem('fusiondj.prefs',JSON.stringify(prefs));
 function setSimple(on){document.body.classList.toggle('simple',on);$('#simpleMode').checked=on;prefs.simple=on;savePrefs()}
 $('#simpleMode').onchange=e=>setSimple(e.target.checked);if(prefs.simple)setSimple(true);
+$('#endMode').value=settings.endMode=prefs.endMode==='autoplay'?'autoplay':'stop';$('#endMode').onchange=e=>{settings.endMode=prefs.endMode=e.target.value;savePrefs();toast(e.target.value==='autoplay'?'▶ Autoplay: al terminar una canción se toca la siguiente de la lista':'⏹ Auto stop: el deck se para al terminar la canción')};
 $('#protect').checked=settings.protect=prefs.protect!==false;$('#protect').onchange=e=>{settings.protect=prefs.protect=e.target.checked;savePrefs()};
 const showWelcome=()=>{$('#welcome').hidden=false;$('#wSimple').checked=!!prefs.simple};
 $('#guideBtn').onclick=showWelcome;$('#wClose').onclick=()=>{$('#welcome').hidden=true;setSimple($('#wSimple').checked);prefs.welcomed=true;savePrefs();resume()};

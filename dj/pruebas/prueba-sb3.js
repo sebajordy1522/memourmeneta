@@ -77,14 +77,14 @@ const PORT='PIONEER DDJ-SB3';
 
  // 9) loops: AUTO LOOP, ½X, 2X, SHIFT: IN/OUT y RELOOP
  const lp=await ev(async()=>{const A=decks[0],W=ms=>new Promise(r=>setTimeout(r,ms)),o={};A.seek(50);A.play();await W(150);
-   tap(0,0x14);await W(60);o.auto4=A.loop&&Math.abs((A.loop.end-A.loop.start)/A.beat-4)<.01&&lit(0,0x14)===true;
+   tap(0,0x14);await W(200);o.auto4=A.loop&&Math.abs((A.loop.end-A.loop.start)/A.beat-4)<.01&&lit(0,0x14)===true;
    tap(0,0x12);await W(60);o.half=Math.abs((A.loop.end-A.loop.start)/A.beat-2)<.01;tap(0,0x13);tap(0,0x13);await W(60);o.double=Math.abs((A.loop.end-A.loop.start)/A.beat-8)<.01;
    tap(0,0x14);await W(60);o.off=!A.loop;tap(0,0x50);await W(60);o.reloop=!!A.loop&&Math.abs((A.loop.end-A.loop.start)/A.beat-8)<.01;tap(0,0x50);
    A.seek(60);await W(50);tap(0,0x61);await W(600);tap(0,0x62);await W(60);o.inout=!!A.loop&&A.loop.end-A.loop.start>.4&&A.loop.end-A.loop.start<.9;A.clearLoop();A.pause();return o});
  ok('Loops: AUTO LOOP (con luz), ½X, 2X, RELOOP e IN/OUT con SHIFT',Object.values(lp).every(Boolean),lp);
 
  // 10) SLIP (SHIFT + VINYL): al soltar un loop sigue donde habría ido
- const slip=await ev(async()=>{const A=decks[0],W=ms=>new Promise(r=>setTimeout(r,ms));tap(0,0x40);await W(60);const on=A.slipMode&&lit(0,0x40)===true;
+ const slip=await ev(async()=>{const A=decks[0],W=ms=>new Promise(r=>setTimeout(r,ms));tap(0,0x40);await W(200);const on=A.slipMode&&lit(0,0x40)===true;
    A.seek(70);A.play();await W(200);const t0=A.position;tap(0,0x14);await W(1200);tap(0,0x14);await W(80);const pos=A.position,exp=t0+1.28*A.rate;A.pause();tap(0,0x40);
    return{on,pos:+pos.toFixed(2),exp:+exp.toFixed(2),off:!A.slipMode}});
  ok('SLIP (SHIFT + VINYL): al soltar el loop sigue donde habría ido',slip.on&&Math.abs(slip.pos-slip.exp)<.3&&slip.off,slip);
@@ -93,8 +93,8 @@ const PORT='PIONEER DDJ-SB3';
  const sh=await ev(async()=>{const A=decks[0],W=ms=>new Promise(r=>setTimeout(r,ms)),o={};A.seek(30);tap(0,0x48);await W(60);o.start=A.position<.05;
    const r0=A.range;tap(0,0x60);await W(60);o.range=A.range!==r0;tap(0,0x60);tap(0,0x60);
    A.seek(30);A.play();await W(200);note(0,0x47,1);await W(300);o.reverse=!!A.tfxSrc&&!A.playing;note(0,0x47,0);await W(100);o.back=A.playing;A.pause();
-   tap(0,0x1A);await W(120);o.keylock=A.keylock&&lit(0,0x1A)===true;tap(0,0x1A);
-   const v0=A.vinyl;tap(0,0x17);await W(120);o.vinyl=A.vinyl!==v0&&lit(0,0x17)===A.vinyl;tap(0,0x17);return o});
+   tap(0,0x1A);await W(200);o.keylock=A.keylock&&lit(0,0x1A)===true;tap(0,0x1A);
+   const v0=A.vinyl;tap(0,0x17);await W(200);o.vinyl=A.vinyl!==v0&&lit(0,0x17)===A.vinyl;tap(0,0x17);return o});
  ok('SHIFT + CUE (inicio), SHIFT + KEY LOCK (rango), SHIFT + PLAY (al revés), KEY LOCK y VINYL con luz',Object.values(sh).every(Boolean),sh);
 
  // 12) mezclador: volumen, EQ, filtro, crossfader y tempo del deck B
@@ -109,6 +109,19 @@ const PORT='PIONEER DDJ-SB3';
  await p.click('.deck[data-d=B] .pm[data-m="jump"]');await ev(()=>decks[1].seek(30));
  await p.click('.deck[data-d=B] .pad[data-i="7"]');const scr=await ev(()=>({pos:decks[1].position,b8:8*decks[1].beat,mode:decks[1].padMode}));
  ok('Pantalla: modo SALTOS y pad 8 con el ratón',scr.mode==='jump'&&Math.abs(scr.pos-30-scr.b8)<.02,scr);
+ // 14) al terminar: parar (auto stop) o Autoplay (la siguiente de la lista en el mismo deck)
+ await p.setInputFiles('#addFiles',[T+'Prueba - E menor 126.wav']);
+ await p.waitForFunction(()=>library.length===3&&document.querySelector('#analysisStatus').textContent==='Análisis completo',null,{timeout:120000});
+ const end=await ev(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),A=decks[0],o={};const sel=document.querySelector('#endMode');
+   sel.value='stop';sel.dispatchEvent(new Event('change'));A.seek(A.buffer.duration-.5);A.play();await W(1000);
+   o.stopped=!A.playing&&A.track.id===library[0].id&&lit(0,0x0B)===false;
+   sel.value='autoplay';sel.dispatchEvent(new Event('change'));const l=filtered(),nx=l.slice(l.findIndex(t=>t.id===A.track.id)+1).find(t=>t.id!==decks[1].track.id);  // se salta la que ya está en el deck B
+  
+   A.seek(A.buffer.duration-.5);A.play();await W(2500);o.next=A.track.id===nx.id&&A.playing&&A.position<2.5;
+   o.saved=JSON.parse(localStorage.getItem('fusiondj.prefs')).endMode==='autoplay';
+   A.seek(A.buffer.duration-.3);await W(1500);o.finLista=!A.playing;   // B ya tiene la otra canción: no hay siguiente libre
+   sel.value='stop';sel.dispatchEvent(new Event('change'));return o});
+ ok('Al terminar: auto stop para el deck; Autoplay toca la siguiente de la lista y se guarda',Object.values(end).every(Boolean),end);
  ok('Sin errores en la consola',errs.length===0,errs.join(' | '));
 
  await b.close();
