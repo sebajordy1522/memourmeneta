@@ -145,6 +145,11 @@ const PORT='PIONEER DDJ-SB3';
  await p.click('.wfrow[data-d=C] .wfl');const fc=await ev(()=>focus.L+(decks[2].el.offsetParent&&!decks[0].el.offsetParent?'':'?'));
  await p.click('#libBody tr[data-i="1"] button[data-load="D"]');await W(1500);const ld=await ev(()=>decks[3].track&&decks[3].track.id===filtered()[1].id);
  ok('Vista Serato: clic en la franja elige el deck que se ve abajo; la biblioteca carga en D',fc==='C'&&ld,{fc,ld});
+ // 16) fader start: SHIFT + fader del canal
+ const fs=await ev(async()=>{const W=ms=>new Promise(r=>setTimeout(r,ms)),A=decks[0],o={};A.pause();A.seek(12);cc(0,0x13,0);await W(50);
+   note(0,0x3F,1);cc(0,0x13,100);await W(400);o.start=A.playing;cc(0,0x13,0);await W(100);o.back=!A.playing&&Math.abs(A.position-12)<.05;note(0,0x3F,0);
+   cc(0,0x13,100);await W(100);o.sinShift=!A.playing;return o});
+ ok('Fader start: SHIFT + subir el fader arranca, bajarlo a 0 para y vuelve; sin SHIFT no',Object.values(fs).every(Boolean),fs);
  ok('Sin errores en la consola',errs.length===0,errs.join(' | '));
 
  await b.close();

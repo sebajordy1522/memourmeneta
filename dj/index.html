@@ -1687,6 +1687,10 @@ function applyCtl(full,val,kind,raw,key){
   const rel=()=>mod==='c64'?raw-64:mod==='c64i'?64-raw:(raw<64?raw:raw-128);
   const dk=/^[A-D]\./.test(ctl)?deckById(ctl[0]):null,prof=devProf[key.slice(0,key.lastIndexOf('|'))];
   if(dk&&ctl.endsWith('.focus')){if(val>=.5)setFocus(dk,true);return}
+  if(dk&&ctl.endsWith('.shift')){dk.shiftHeld=val>=.5;return}
+  // fader start (SHIFT + fader del canal, como en Serato/Pioneer): subirlo desde 0 arranca; bajarlo a 0 para y vuelve a donde empezó
+  if(dk&&ctl.endsWith('.vol')&&dk.shiftHeld&&dk.buffer){const old=+document.querySelector(`[data-ctl="${dk.id}.vol"]`).value,nv=val*100;
+    if(old<=0.5&&nv>0.5&&!dk.playing){dk.fsPos=dk.position;dk.play()}else if(old>0.5&&nv<=0.5&&dk.playing&&dk.fsPos!=null){dk.pause();dk.seek(dk.fsPos);dk.fsPos=null}}
   if(dk&&ctl.endsWith('.jogtouch')){const on=val>=.5;if(on){if(dk.vinyl)dk.scratchTouch(true)}else if(dk.scr)dk.scratchTouch(false);return}
   if(dk&&ctl.endsWith('.scratchmode')){const was=prevVal[key]||0;prevVal[key]=val;if(val>=.5&&was<.5){dk.scrMode=!dk.scrMode;toast(`Deck ${dk.id}: modo scratch ${dk.scrMode?'activado':'desactivado'}`)}return}
   if(ctl==='lib.scroll'){if(kind!=='cc')return;const r=rel();if(!r)return;const b=document.querySelector(`[data-ctl="lib.${r>0?'down':'up'}"]`);for(let i=0;i<Math.min(8,Math.abs(r));i++)b.click();return}

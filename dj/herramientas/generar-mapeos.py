@@ -145,7 +145,7 @@ for d, ch, pc, fx, filt, load in (('A', 0, 7, 'L', 0x17, 0x46), ('B', 1, 8, 'R',
                 c(ch, 0x1F): f'{d}.jog|c64', c(ch, 0x26): f'{d}.jog|c64',
                 c(ch, 0x00): f'{d}.tempo', c(ch, 0x05): f'{d}.tempo', c(ch, 0x13): f'{d}.vol', c(ch, 0x04): f'{d}.trim',
                 c(ch, 0x07): f'{d}.high', c(ch, 0x0B): f'{d}.mid', c(ch, 0x0F): f'{d}.low', c(6, filt): f'{d}.filter',
-                n(ch, 0x72): f'{d}.focus'})
+                n(ch, 0x72): f'{d}.focus', n(ch, 0x3F): f'{d}.shift'})
     fc = 4 if fx == 'L' else 5
     SB3.update({n(fc, 0x47): f'{fx}.fx.on', n(fc, 0x48): f'{fx}.fx2.on', n(fc, 0x49): f'{fx}.fx3.on',
                 n(fc, 0x63): f'{fx}.fx.next', n(fc, 0x64): f'{fx}.fx2.next', n(fc, 0x65): f'{fx}.fx3.next',
@@ -159,7 +159,7 @@ P.append({'id': 'ddj-sb3', 'name': 'Pioneer DDJ-SB3', 'match': r'SB-?3', 'rev': 
                   'SHIFT+FX FADE = ROLL (1/16 a 8 beats) · SHIFT+PAD SCRATCH = SLICER · SAMPLER = 8 sonidos (SHIFT + pad = parar) · '
                   'FX FADE, PAD SCRATCH y TRANS los hace la controladora. FX: botones 1/2/3 = efectos 1, 2 y 3 del deck, SHIFT + botón = cambiar efecto, '
                   'LEVEL/DEPTH = cantidad. SHIFT+VINYL = SLIP · SHIFT+KEY LOCK = rango de tempo · SHIFT+CUE = al inicio · SHIFT+PLAY = al revés (censor) · '
-                  'AUTO LOOP, ½X, 2X y con SHIFT: RELOOP, IN y OUT. Botón DECK = cubiertas 3 y 4 (activa los 4 decks); los efectos van al deck activo de cada lado.',
+                  'AUTO LOOP, ½X, 2X y con SHIFT: RELOOP, IN y OUT. SHIFT + fader del canal = fader start (subirlo desde 0 arranca, bajarlo a 0 para y vuelve) · Botón DECK = cubiertas 3 y 4 (activa los 4 decks); los efectos van al deck activo de cada lado.',
           'map': dict(sorted(SB3.items(), key=lambda x: x[1]))})
 
 # Numark DJ2GO2 Touch: el mapeo de Mixxx va todo por script; números tomados de su XML (Numark_DJ2GO2_Touch.midi.xml).
