@@ -142,9 +142,9 @@ const PORT='PIONEER DDJ-SB3';
    const dc=document.querySelector('#deckCount');dc.value='2';dc.dispatchEvent(new Event('change'));await W(100);o.two=!C.playing&&C.el.offsetParent===null&&focus.L==='A'&&focus.R==='B'&&!localStorage.getItem('fusiondj.four');
    dc.value='4';dc.dispatchEvent(new Event('change'));o.saved=localStorage.getItem('fusiondj.four')==='1';return o});
  ok('Decks 3 y 4: DECK de la SB3, cargar, play, pads, FX del deck activo, filtro, volumen, crossfader, SYNC y modo 2/4',Object.values(d4).every(Boolean),d4);
- await p.click('.deck[data-d=C] .tag');const fc=await ev(()=>focus.L);
+ await p.click('.wfrow[data-d=C] .wfl');const fc=await ev(()=>focus.L+(decks[2].el.offsetParent&&!decks[0].el.offsetParent?'':'?'));
  await p.click('#libBody tr[data-i="1"] button[data-load="D"]');await W(1500);const ld=await ev(()=>decks[3].track&&decks[3].track.id===filtered()[1].id);
- ok('Pantalla: clic en la letra elige el deck y la biblioteca carga en D',fc==='C'&&ld,{fc,ld});
+ ok('Vista Serato: clic en la franja elige el deck que se ve abajo; la biblioteca carga en D',fc==='C'&&ld,{fc,ld});
  ok('Sin errores en la consola',errs.length===0,errs.join(' | '));
 
  await b.close();

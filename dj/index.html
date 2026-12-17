@@ -35,7 +35,24 @@ body.four .deck.focus{box-shadow:0 0 0 2px #ffffff40}body.four .deck:not(.focus)
 .info{display:flex;gap:12px;color:var(--mut);margin:6px 0;font-variant-numeric:tabular-nums}
 .info b{color:var(--txt);font-size:15px}
 canvas{display:block;width:100%;background:#07090d;border-radius:6px}
-canvas.zoom{height:90px}canvas.ov{height:34px;margin-top:4px;cursor:pointer}
+canvas.zoom{height:90px}
+.deck .jog{background:conic-gradient(from var(--ang,0deg),#ffffffb0 0 5deg,transparent 5deg 360deg),#0d0f14}
+#wfs{display:none;margin-bottom:10px;padding:6px;gap:4px;flex-direction:column}
+body.serato #wfs{display:flex}
+.wfrow{display:grid;grid-template-columns:170px minmax(0,1fr);gap:6px;align-items:stretch}
+.wfl{background:#0e0e0e;border:1px solid #2a2a2a;border-left:4px solid var(--a);border-radius:4px;padding:4px 7px;min-width:0;cursor:pointer;display:flex;flex-direction:column;justify-content:center}
+.wfrow[data-d=B] .wfl{border-left-color:var(--b)}.wfrow[data-d=C] .wfl{border-left-color:var(--c)}.wfrow[data-d=D] .wfl{border-left-color:var(--d)}
+.wfl .wft{font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:12px}.wfl .wfa{color:var(--mut);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wfl .wfi{display:flex;gap:8px;font-size:11px;color:#cfd6e4}.wfl .wrem{margin-left:auto;font-weight:700;font-variant-numeric:tabular-nums}
+.wfrow.focus .wfl{background:#1d1d1d}
+.wfc canvas.zoom{height:74px;border-radius:3px}body.four .wfc canvas.zoom{height:52px}
+body:not(.four) .wfrow[data-d=C],body:not(.four) .wfrow[data-d=D]{display:none}
+body.serato.four .deck:not(.focus){display:none}body.serato.four .deck.focus{box-shadow:none;opacity:1}
+/* Vista Serato: tonos grises neutros, esquinas más rectas y la biblioteca más alta */
+body.serato{--bg:#0c0c0c;--panel:#171717;--panel2:#222;--line:#2e2e2e;--mut:#9a9a9a}
+body.serato .panel{border-radius:4px}body.serato button,body.serato select{border-radius:3px}
+body.serato canvas{background:#050505}
+body.serato .deck h2{font-size:14px}canvas.ov{height:34px;margin-top:4px;cursor:pointer}
 .row{display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap}
 .big{font-weight:800;min-width:64px;padding:10px}
 .hc{width:42px;padding:8px 0}
@@ -160,6 +177,7 @@ kbd{background:#232b3c;border-radius:3px;padding:0 4px;font-size:11px}
   <button id="mapClear" class="adv">Borrar mapeo</button>
   <select id="ctrlSel" style="width:auto;max-width:230px" title="Mapeo listo para tu controlador. «Automático» lo reconoce por su nombre."></select>
   <label class="pill" title="Pide confirmación antes de cargar un tema en un deck que está sonando"><input type="checkbox" id="protect" checked> 🛡️ Proteger deck en vivo</label>
+  <select id="viewSel" style="width:auto" title="Vista Serato: las formas de onda de todos los decks arriba, en colores por frecuencia (graves rojo, medios verde, agudos azul)"><option value="serato">Vista Serato</option><option value="clasica">Vista clásica</option></select>
   <select id="deckCount" style="width:auto" title="2 o 4 decks. Con 4: A y C a la izquierda, B y D a la derecha; el botón DECK de la controladora (o clic en la letra del deck) elige cuál maneja."><option value="2">2 decks</option><option value="4">4 decks</option></select>
   <select id="endMode" style="width:auto" title="Qué hace un deck cuando su canción termina. Autoplay carga y toca la siguiente canción de la lista (la que ves en la biblioteca) en el mismo deck."><option value="stop">⏹ Al terminar: parar</option><option value="autoplay">▶ Al terminar: Autoplay</option></select>
   <label class="pill" title="Oculta los controles avanzados"><input type="checkbox" id="simpleMode"> Modo sencillo</label>
@@ -169,6 +187,7 @@ kbd{background:#232b3c;border-radius:3px;padding:0 4px;font-size:11px}
   <label class="muted">Master <input type="range" id="master" min="0" max="100" value="85" data-ctl="master"></label>
 </header>
 
+<section class="panel" id="wfs"></section>
 <div class="main">
   <div class="dcol" data-side="L"><section class="panel deck" data-d="A"></section><section class="panel deck" data-d="C"></section></div>
   <section class="panel mixer">
@@ -767,14 +786,20 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 /* ================= ANÁLISIS EN SEGUNDO PLANO (Web Worker) =================
    El análisis (BPM, tono, energía, forma de onda) corre en hilos aparte para que
    cargar o analizar un tema nunca congele la interfaz mientras otro está sonando. */
+// Color de la forma de onda por bandas: graves (<200 Hz) rojo, medios verde, agudos (>2 kHz) azul. 3 bytes por punto.
+function peakColors(d,sr,res){const n=Math.ceil(d.length/sr*res),out=new Uint8Array(n*3),per=sr/res,a1=1-Math.exp(-2*Math.PI*200/sr),a2=1-Math.exp(-2*Math.PI*2000/sr);let l1=0,l2=0;
+  for(let i=0;i<n;i++){let lo=0,mi=0,hi=0;const s=Math.floor(i*per),e=Math.min(d.length,Math.floor((i+1)*per));
+    for(let j=s;j<e;j++){const x=d[j];l1+=a1*(x-l1);l2+=a2*(x-l2);lo+=l1<0?-l1:l1;const m=l2-l1;mi+=m<0?-m:m;const h=x-l2;hi+=h<0?-h:h}
+    lo*=1;mi*=1.8;hi*=3.2;const mx=Math.max(lo,mi,hi)||1;out[3*i]=60+195*lo/mx;out[3*i+1]=40+215*mi/mx;out[3*i+2]=60+195*hi/mx}
+  return out}
 function workerSource(){
   return `const clamp=${clamp.toString()};const NOTES=${JSON.stringify(NOTES)};const MAJ_NUM=${JSON.stringify(MAJ_NUM)};const camelotOf=${camelotOf.toString()};
 const PROF_MAJ=${JSON.stringify(PROF_MAJ)},PROF_MIN=${JSON.stringify(PROF_MIN)};
-${[monoSegment,detectBpm,fft,pearson,detectKey,detectEnergy].map(f=>f.toString()).join('\n')}
+${[monoSegment,detectBpm,fft,pearson,detectKey,detectEnergy,peakColors].map(f=>f.toString()).join('\n')}
 function peaksMono(d,sr,res){const n=Math.ceil(d.length/sr*res),out=new Float32Array(n),per=sr/res;for(let i=0;i<n;i++){let m=0;const s=Math.floor(i*per),e=Math.min(d.length,Math.floor((i+1)*per));for(let j=s;j<e;j+=2){const v=d[j]<0?-d[j]:d[j];if(v>m)m=v}out[i]=m}return out}
 onmessage=e=>{const{id,mono,sr,opts}=e.data;try{const buf={sampleRate:sr,length:mono.length,duration:mono.length/sr,numberOfChannels:1,getChannelData:()=>mono};
   const r=detectBpm(buf,opts.bpm),res={id,bpm:r.bpm,grid:r.grid};if(opts.key)Object.assign(res,detectKey(buf));if(opts.energy)res.energy=detectEnergy(buf);
-  const tr=[];if(opts.peaks){res.peaks=peaksMono(mono,sr,100);tr.push(res.peaks.buffer)}postMessage(res,tr)}catch(err){postMessage({id,error:String(err)})}};`;
+  const tr=[];if(opts.peaks){res.peaks=peaksMono(mono,sr,100);res.pcol=peakColors(mono,sr,100);tr.push(res.peaks.buffer,res.pcol.buffer)}postMessage(res,tr)}catch(err){postMessage({id,error:String(err)})}};`;
 }
 const workers={};let wid=0;const wPending={};
 function getWorker(name){
@@ -786,7 +811,7 @@ function getWorker(name){
 }
 function analyzeBuffer(buf,opts,pool){
   const w=getWorker(pool||'lib');
-  if(!w){const r=detectBpm(buf,opts.bpm),res={bpm:r.bpm,grid:r.grid};if(opts.key)Object.assign(res,detectKey(buf));if(opts.energy)res.energy=detectEnergy(buf);if(opts.peaks)res.peaks=computePeaks(buf);return Promise.resolve(res)}
+  if(!w){const r=detectBpm(buf,opts.bpm),res={bpm:r.bpm,grid:r.grid};if(opts.key)Object.assign(res,detectKey(buf));if(opts.energy)res.energy=detectEnergy(buf);if(opts.peaks){res.peaks=computePeaks(buf);res.pcol=peakColors(buf.getChannelData(0),buf.sampleRate,100)}return Promise.resolve(res)}
   // mezcla a mono y reduce a ~11 kHz: 4 veces menos memoria que mover (menos pausas por limpieza de memoria)
   const f=Math.max(1,Math.floor(buf.sampleRate/11025)),n=Math.floor(buf.length/f),C=buf.numberOfChannels,mono=new Float32Array(n),k=1/(f*C);
   for(let c=0;c<C;c++){const d=buf.getChannelData(c);for(let i=0,j=0;i<n;i++){let s=0;for(let q=0;q<f;q++)s+=d[j++];mono[i]+=s*k}}
@@ -990,8 +1015,8 @@ class Deck{
       this.bpm=r.bpm;this.grid=r.grid;if(!track.bpm)track.bpm=r.bpm;if(!track.dur)track.dur=buf.duration;
       this.keyShift=0;this.ui.ks.textContent='0';this.updateShifter();
       this.cuePoint=r.grid;this.cues=cueStore[track.uid]||(cueStore[track.uid]=Array(8).fill(null));while(this.cues.length<8)this.cues.push(null);this.applyImported(true);
-      this.peaks=r.peaks;this.drawOverview();this.setVideo(track);
-      this.ui.ttl.textContent=(track.artist?track.artist+' – ':'')+track.title;this.ui.dur.textContent=fmt(buf.duration);
+      this.peaks=r.peaks;this.setColors(r.pcol);this.drawOverview();this.setVideo(track);
+      this.ui.ttl.textContent=(track.artist?track.artist+' – ':'')+track.title;this.updateWf();this.ui.dur.textContent=fmt(buf.duration);
       this.updateInfo();this.updateCueUI();this.fx&&this.fx.onBpm();lastLoaded=this;renderSuggestions();renderLib();
       this.stemPartial=!!sb&&stems.pbUid===track.uid&&sb===stems.pb;
       if(stems.cur&&stems.cur.uid===track.uid)stems.prio(track,0,!sb);
@@ -1278,24 +1303,28 @@ class Deck{
     const t=this.track;if(t&&t.key){const semis=this.semis(),k=shiftCamelot(t.key,semis);this.ui.key.innerHTML=`<span class="key" style="background:${keyColor(k)}">${k}</span>${semis?` <small class="muted">(orig. ${t.key})</small>`:''}`}else this.ui.key.textContent='--';
   }
   sizeCanvas(c){const dpr=devicePixelRatio||1,w=c.clientWidth*dpr,h=c.clientHeight*dpr;if(c.width!==w||c.height!==h){c.width=w;c.height=h;return true}return false}
+  setColors(pc){this.pcs=null;if(!pc)return;const n=pc.length/3,a=new Array(n);for(let i=0;i<n;i++)a[i]=`rgb(${pc[3*i]},${pc[3*i+1]},${pc[3*i+2]})`;this.pcs=a}
+  colorAt(i){return seratoView()&&this.pcs?this.pcs[i]||DCOL[this.id]:DCOL[this.id]}
   drawOverview(){
     const c=this.ui.ov;this.sizeCanvas(c);if(!c.width||!c.height){this.ovImg=null;return}const o=document.createElement('canvas');o.width=c.width;o.height=c.height;const g=o.getContext('2d'),p=this.peaks;if(!p)return;
-    g.fillStyle=DCOL[this.id];const per=p.length/o.width;
-    for(let x=0;x<o.width;x++){let m=0;for(let i=Math.floor(x*per);i<Math.floor((x+1)*per);i++)if(p[i]>m)m=p[i];const h=m*o.height;g.fillRect(x,(o.height-h)/2,1,Math.max(1,h))}
+    g.fillStyle=DCOL[this.id];const per=p.length/o.width,col=seratoView()&&this.pcs;
+    for(let x=0;x<o.width;x++){let m=0,mi=Math.floor(x*per);for(let i=Math.floor(x*per);i<Math.floor((x+1)*per);i++)if(p[i]>m){m=p[i];mi=i}if(col)g.fillStyle=this.pcs[mi]||DCOL[this.id];const h=m*o.height;g.fillRect(x,(o.height-h)/2,1,Math.max(1,h))}
     this.ovImg=o;
   }
   draw(){
-    if(!this.el.offsetParent)return; // deck escondido (C y D con «2 decks»): no se dibuja
+    if(!this.el.offsetParent&&!(this.wf&&this.ui.zoom.offsetParent))return; // deck escondido (C y D con «2 decks»): no se dibuja
     const z=this.ui.zoom;if(this.sizeCanvas(z)||this.sizeCanvas(this.ui.ov))this.drawOverview();
     const g=z.getContext('2d'),W=z.width,H=z.height;g.clearRect(0,0,W,H);
     const pos=this.position;this.ui.pos.textContent=fmt(pos);
+    if(this.buffer){const rem='-'+fmt(Math.max(0,this.buffer.duration-pos));if(this.wf&&this.wf.rem.textContent!==rem)this.wf.rem.textContent=rem;
+      const ang=(pos/1.8*360%360).toFixed(1)+'deg';if(this.jogAng!==ang){this.jogAng=ang;(this.jogEl||(this.jogEl=this.el.querySelector('.jog'))).style.setProperty('--ang',ang)}}
     this.ui.onair.hidden=!(this.playing&&this.fader.gain.value>.03&&this.xf.gain.value>.03);this.syncVideo();
     if(this.peaks){
       const span=6,pps=W/span,t0=pos-span/2,col=DCOL[this.id];
       const SL=importedLoops(this.track);if(SL)SL.forEach(l=>{if(l.end<t0||l.start>t0+span)return;g.fillStyle=(l.color||'#7c5cff')+'22';g.fillRect((l.start-t0)*pps,H-6,(l.end-l.start)*pps,6)});
       if(this.loop){g.fillStyle='#ffffff14';g.fillRect((this.loop.start-t0)*pps,0,(this.loop.end-this.loop.start)*pps,H)}
-      g.fillStyle=col;
-      for(let x=0;x<W;x++){const i=Math.floor((t0+x/pps)*100);if(i<0||i>=this.peaks.length)continue;const h=this.peaks[i]*H*.95;g.fillRect(x,(H-h)/2,1,h)}
+      g.fillStyle=col;const pc=seratoView()&&this.pcs;
+      for(let x=0;x<W;x++){const i=Math.floor((t0+x/pps)*100);if(i<0||i>=this.peaks.length)continue;if(pc)g.fillStyle=pc[i]||col;const h=this.peaks[i]*H*.95;g.fillRect(x,(H-h)/2,1,h)}
       if(this.bpm){const b=this.beat;let k=Math.ceil((t0-this.grid)/b);for(let t=this.grid+k*b;t<t0+span;t+=b,k++){const x=(t-t0)*pps;g.fillStyle=k%4===0?'#ffffffaa':'#ffffff33';g.fillRect(x,0,k%4===0?2:1,H)}}
       this.cues.forEach((c,i)=>{if(c==null)return;const x=(c-t0)*pps;g.fillStyle='#ffb547';g.fillRect(x,0,2,H);g.fillText(i+1,x+3,10)});
       g.fillStyle='#fff';g.fillRect(W/2-1,0,2,H);
@@ -1325,12 +1354,24 @@ const focus={L:'A',R:'B'};
 function setFocus(d,fromCtl){const side=d.id==='A'||d.id==='C'?'L':'R';
   if((d.id==='C'||d.id==='D')&&!document.body.classList.contains('four'))setFour(true);
   if(focus[side]!==d.id){focus[side]=d.id;if(fromCtl)toast(`Lado ${side==='L'?'izquierdo':'derecho'}: deck ${d.id}`)}
-  decks.forEach(x=>x.el.classList.toggle('focus',focus.L===x.id||focus.R===x.id))}
+  decks.forEach(x=>{x.el.classList.toggle('focus',focus.L===x.id||focus.R===x.id);x.updateWf&&x.updateWf()});d.drawOverview()}
 function setFour(on){document.body.classList.toggle('four',on);$('#deckCount').value=on?'4':'2';prefs4(on);
   if(!on){if(focus.L==='C')focus.L='A';if(focus.R==='D')focus.R='B';decks.slice(2).forEach(x=>{x.pause();x.setPfl(false)})}
   decks.forEach(x=>x.el.classList.toggle('focus',focus.L===x.id||focus.R===x.id));applyXf();decks.forEach(x=>x.drawOverview&&x.drawOverview())}
 const prefs4=on=>localStorage.setItem('fusiondj.four',on?'1':'');
 $('#deckCount').onchange=e=>setFour(e.target.value==='4');
+// Vista Serato: las formas de onda (zoom) de cada deck pasan a la franja de arriba
+const seratoView=()=>document.body.classList.contains('serato');
+decks.forEach(d=>{const r=document.createElement('div');r.className='wfrow';r.dataset.d=d.id;
+  r.innerHTML=`<div class="wfl" title="Deck ${d.id}: clic para hacerlo el deck activo de su lado"><div class="wft">Deck ${d.id} · vacío</div><div class="wfa"></div><div class="wfi"><b style="color:var(--${d.id.toLowerCase()})">${d.id}</b><span class="wbpm"></span><span class="wkey"></span><span class="wrem"></span></div></div><div class="wfc"></div>`;
+  $('#wfs').appendChild(r);d.wf={row:r,c:r.querySelector('.wfc'),ttl:r.querySelector('.wft'),art:r.querySelector('.wfa'),bpm:r.querySelector('.wbpm'),key:r.querySelector('.wkey'),rem:r.querySelector('.wrem')};
+  r.querySelector('.wfl').onclick=()=>setFocus(d)});
+Deck.prototype.updateWf=function(){const w=this.wf,t=this.track;if(!w)return;w.ttl.textContent=t?t.title:`Deck ${this.id} · vacío`;w.art.textContent=t&&t.artist||'';
+  w.bpm.textContent=this.bpm?(this.effBpm()).toFixed(1)+' BPM':'';w.key.textContent=t&&t.key||'';w.row.classList.toggle('focus',focus.L===this.id||focus.R===this.id)};
+function setView(v){const on=v!=='clasica';document.body.classList.toggle('serato',on);$('#viewSel').value=on?'serato':'clasica';localStorage.setItem('fusiondj.view',on?'serato':'clasica');
+  decks.forEach(d=>{if(on)d.wf.c.appendChild(d.ui.zoom);else d.ui.ov.before(d.ui.zoom);d.updateWf();d.drawOverview()})}
+$('#viewSel').onchange=e=>setView(e.target.value);setView(localStorage.getItem('fusiondj.view')||'serato');
+setInterval(()=>decks.forEach(d=>d.updateWf()),500);
 function applyXf(){const x=$('#xf').value/100,c=$('#xfCurve').value;let a,b;
   if(c==='smooth'){a=Math.cos(x*Math.PI/2);b=Math.sin(x*Math.PI/2)}else if(c==='lin'){a=1-x;b=x}else{a=x>.95?0:1;b=x<.05?0:1}
   const four=document.body.classList.contains('four');
